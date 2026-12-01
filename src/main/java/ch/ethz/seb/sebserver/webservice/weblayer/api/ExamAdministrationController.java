@@ -132,7 +132,7 @@ public class ExamAdministrationController extends EntityController<Exam, Exam> {
         return ExamRecordDynamicSqlSupport.examRecord;
     }
 
-    // NOTE: This is overwritten to apply adaptSupporterForUI ot the outgoing UI Model
+    // NOTE: This is overwritten to apply adaptSupporterForUI of the outgoing UI Model
     public Exam getBy(@PathVariable final String modelId) {
         return this.entityDAO
                 .byModelId(modelId)
@@ -141,7 +141,7 @@ public class ExamAdministrationController extends EntityController<Exam, Exam> {
                 .getOrThrow();
     }
 
-    // NOTE: This is overwritten to apply adaptSupporterForUI ot the outgoing UI Model
+    // NOTE: This is overwritten to apply adaptSupporterForUI of the outgoing UI Model
     public Exam savePut(@Valid @RequestBody final Exam modifyData) {
         return this.checkModifyAccess(modifyData)
                 .flatMap(this::validForSave)
@@ -189,7 +189,7 @@ public class ExamAdministrationController extends EntityController<Exam, Exam> {
                     defaultValue = "false") final boolean includeRestriction) {
 
         checkReadPrivilege(institutionId);
-
+        hasReadAccess(entityDAO.byPK(modelId).getOrThrow());
         return this.examSessionService
                 .checkExamConsistency(modelId)
                 .getOrThrow();
@@ -405,6 +405,7 @@ public class ExamAdministrationController extends EntityController<Exam, Exam> {
         checkReadPrivilege(institutionId);
         return this.examDAO
                 .byPK(modelId)
+                .flatMap(this.authorization::checkRead)
                 .flatMap(this.examAdminService::isRestricted)
                 .getOr(false);
     }
@@ -441,7 +442,6 @@ public class ExamAdministrationController extends EntityController<Exam, Exam> {
             @PathVariable(API.PARAM_MODEL_ID) final Long examId,
             @Valid @RequestBody final SEBRestriction sebRestriction) {
 
-        checkModifyPrivilege(institutionId);
         checkModifyPrivilege(institutionId);
         return this.entityDAO.byPK(examId)
                 .flatMap(this.authorization::checkModify)
@@ -632,6 +632,7 @@ public class ExamAdministrationController extends EntityController<Exam, Exam> {
             @PathVariable final Long modelId) {
 
         checkReadPrivilege(institutionId);
+        hasReadAccess(entityDAO.byPK(modelId).getOrThrow());
         return this.examAdminService
                 .getProctoringAdminService()
                 .getScreenProctoringSettings(new EntityKey(modelId, EntityType.EXAM))
