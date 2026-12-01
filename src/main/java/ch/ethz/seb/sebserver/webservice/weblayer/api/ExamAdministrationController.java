@@ -632,7 +632,11 @@ public class ExamAdministrationController extends EntityController<Exam, Exam> {
             @PathVariable final Long modelId) {
 
         checkReadPrivilege(institutionId);
-        hasReadAccess(entityDAO.byPK(modelId).getOrThrow());
+        entityDAO
+                .byPK(modelId)
+                .flatMap(this::checkReadAccess)
+                .getOrThrow();
+
         return this.examAdminService
                 .getProctoringAdminService()
                 .getScreenProctoringSettings(new EntityKey(modelId, EntityType.EXAM))
