@@ -9,7 +9,10 @@ import ch.ethz.seb.sebserver.webservice.WebserviceConfig;
 import ch.ethz.seb.sebserver.webservice.servicelayer.authorization.AuthorizationService;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.UserActivityLogDAO;
 import ch.ethz.seb.sebserver.webservice.servicelayer.exam.ScheduledDeleteService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -24,10 +27,16 @@ import java.util.Set;
 
 @RestController
 @RequestMapping("${sebserver.webservice.api.admin.endpoint}" + API.SESSION_DELETE_ENDPOINT)
+@Tag(name = "SessionDeletion", description = "Deletion of all session data of a student, on SEB Server and on the screen proctoring service.")
 @SecurityRequirement(name = WebserviceConfig.SWAGGER_AUTH_ADMIN_API)
 public class SessionDeletionController {
 
     private static final Logger log = LoggerFactory.getLogger(SessionDeletionController.class);
+
+    private static final String SEARCH_NAME_DESCRIPTION =
+            "Session name to search for, usually a student's username. Matches every session whose name contains it (SQL LIKE '%searchName%').";
+    private static final String DELETE_DUE_TIME_DESCRIPTION =
+            "Only include sessions older than this time; unix timestamp in milliseconds, aligned to the day in the user's time zone. Omit to include sessions of any age.";
 
     private final ScheduledDeleteService scheduledDeleteService;
     private final AuthorizationService authorizationService;
@@ -43,12 +52,15 @@ public class SessionDeletionController {
         this.userActivityLogDAO = userActivityLogDAO;
     }
 
+    @Operation(
+            operationId = "getDeletionReport",
+            summary = "Reports which sessions a deletion for the given search name would delete, without deleting anything.")
     @RequestMapping(
             method = RequestMethod.GET,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public SessionDeletionReport getDeletionReport(
-            @RequestParam(name = SessionDeletionReport.ATTR_SEARCH_NAME) final String searchName,
-            @RequestParam(name = SessionDeletionReport.ATTR_DELETE_DUE_TIME, required = false) final Long deleteDueTimestampUTC) {
+            @Parameter(description = SEARCH_NAME_DESCRIPTION) @RequestParam(name = SessionDeletionReport.ATTR_SEARCH_NAME) final String searchName,
+            @Parameter(description = DELETE_DUE_TIME_DESCRIPTION) @RequestParam(name = SessionDeletionReport.ATTR_DELETE_DUE_TIME, required = false) final Long deleteDueTimestampUTC) {
 
 
         authorizationService.check(PrivilegeType.READ, EntityType.CLIENT_CONNECTION);
@@ -58,13 +70,17 @@ public class SessionDeletionController {
                 .getOrThrow();
     }
 
+    @Operation(
+            operationId = "deleteSessions",
+            summary = "Immediately deletes all sessions matching the given search name and reports what was deleted.",
+            description = "Sessions that could not be deleted are still listed, with the cause in their error field.")
     @RequestMapping(
             method = RequestMethod.POST,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public SessionDeletionReport deleteSessions(
-            @RequestParam(name = SessionDeletionReport.ATTR_SEARCH_NAME) final String searchName,
-            @RequestParam(name = SessionDeletionReport.ATTR_DELETE_DUE_TIME, required = false) final Long deleteDueTimestampUTC,
-            @RequestParam(name = SessionDeletionReport.ATTR_EXCLUDE_LIST, required = false) final List<String> excludes)  {
+            @Parameter(description = SEARCH_NAME_DESCRIPTION) @RequestParam(name = SessionDeletionReport.ATTR_SEARCH_NAME) final String searchName,
+            @Parameter(description = DELETE_DUE_TIME_DESCRIPTION) @RequestParam(name = SessionDeletionReport.ATTR_DELETE_DUE_TIME, required = false) final Long deleteDueTimestampUTC,
+            @Parameter(description = "Sessions to keep, given by the uuid they have in the deletion report (connection token or screen proctoring session UUID). Repeat the parameter for several sessions.") @RequestParam(name = SessionDeletionReport.ATTR_EXCLUDE_LIST, required = false) final List<String> excludes)  {
 
         authorizationService.check(PrivilegeType.READ, EntityType.CLIENT_CONNECTION);
 
