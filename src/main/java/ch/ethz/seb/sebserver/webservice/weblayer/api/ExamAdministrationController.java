@@ -189,7 +189,9 @@ public class ExamAdministrationController extends EntityController<Exam, Exam> {
                     defaultValue = "false") final boolean includeRestriction) {
 
         checkReadPrivilege(institutionId);
-        hasReadAccess(entityDAO.byPK(modelId).getOrThrow());
+        entityDAO.byPK(modelId)
+                .flatMap(this::checkReadAccess)
+                .getOrThrow();
         return this.examSessionService
                 .checkExamConsistency(modelId)
                 .getOrThrow();
