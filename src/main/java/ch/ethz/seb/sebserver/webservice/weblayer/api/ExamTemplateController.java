@@ -44,7 +44,6 @@ import org.springframework.web.bind.annotation.RestController;
 import ch.ethz.seb.sebserver.gbl.api.API;
 import ch.ethz.seb.sebserver.gbl.api.EntityType;
 import ch.ethz.seb.sebserver.gbl.api.POSTMapper;
-import ch.ethz.seb.sebserver.gbl.api.authorization.PrivilegeType;
 import ch.ethz.seb.sebserver.gbl.util.Result;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ExamTemplateRecordDynamicSqlSupport;
 import ch.ethz.seb.sebserver.webservice.servicelayer.PaginationService;
@@ -342,13 +341,9 @@ public class ExamTemplateController extends EntityController<ExamTemplate, ExamT
             final HttpServletRequest request) {
 
         checkReadPrivilege(institutionId);
-
-        this.authorization.check(
-                PrivilegeType.READ,
-                EntityType.EXAM_TEMPLATE,
-                institutionId);
-
-        final ExamTemplate examTemplate = super.entityDAO.byModelId(modelId)
+        final ExamTemplate examTemplate = super.entityDAO
+                .byModelId(modelId)
+                .flatMap(authorization::checkRead)
                 .getOrThrow();
 
         return this.paginationService.buildPageFromList(
@@ -374,13 +369,10 @@ public class ExamTemplateController extends EntityController<ExamTemplate, ExamT
                     required = true,
                     defaultValue = UserService.USERS_INSTITUTION_AS_DEFAULT) final Long institutionId) {
 
-        this.authorization.check(
-                PrivilegeType.READ,
-                EntityType.EXAM_TEMPLATE,
-                institutionId);
-
+        checkReadPrivilege(institutionId);
         return super.entityDAO
                 .byModelId(parentModelId)
+                .flatMap(authorization::checkRead)
                 .map(t -> t.indicatorTemplates
                         .stream()
                         .filter(i -> modelId.equals(i.getModelId()))
@@ -442,6 +434,8 @@ public class ExamTemplateController extends EntityController<ExamTemplate, ExamT
 
         // check modify privilege for requested institution and concrete entityType
         this.checkModifyPrivilege(institutionId);
+        checkModifyAccess(entityDAO.byPK(modifyData.examTemplateId).getOrThrow());
+
         return this.beanValidationService
                 .validateBean(modifyData)
                 .map(this::checkIndicatorConsistency)
@@ -469,6 +463,8 @@ public class ExamTemplateController extends EntityController<ExamTemplate, ExamT
 
         // check write privilege for requested institution and concrete entityType
         this.checkWritePrivilege(institutionId);
+        checkWriteAccess(entityDAO.byModelId(parentModelId).getOrThrow());
+
         return this.examTemplateDAO
                 .deleteIndicatorTemplate(parentModelId, modelId)
                 .flatMap(this.userActivityLogDAO::logDelete)
@@ -497,7 +493,6 @@ public class ExamTemplateController extends EntityController<ExamTemplate, ExamT
             @RequestParam(name = Page.ATTR_SORT, required = false) final String sort) {
 
         checkReadPrivilege(institutionId);
-
         final ExamTemplate examTemplate = this.getBy(modelId);
 
         return this.paginationService.buildPageFromList(
@@ -581,6 +576,8 @@ public class ExamTemplateController extends EntityController<ExamTemplate, ExamT
 
         // check modify privilege for requested institution and concrete entityType
         this.checkModifyPrivilege(institutionId);
+        checkModifyAccess(entityDAO.byPK(modifyData.examTemplateId).getOrThrow());
+
         return this.beanValidationService
                 .validateBean(modifyData)
                 .map(ExamUtils::checkClientGroupConsistency)
@@ -606,6 +603,8 @@ public class ExamTemplateController extends EntityController<ExamTemplate, ExamT
 
         // check write privilege for requested institution and concrete entityType
         this.checkWritePrivilege(institutionId);
+        checkWriteAccess(entityDAO.byModelId(parentModelId).getOrThrow());
+
         return this.examTemplateService
                 .deleteClientGroupTemplate(parentModelId, modelId)
                 .flatMap(this.userActivityLogDAO::logDelete)
@@ -633,6 +632,11 @@ public class ExamTemplateController extends EntityController<ExamTemplate, ExamT
             @PathVariable final Long modelId) {
 
         checkReadPrivilege(institutionId);
+        final ExamTemplate examTemplate = super.entityDAO
+                .byPK(modelId)
+                .flatMap(authorization::checkRead)
+                .getOrThrow();
+
         return this.proctoringServiceSettingsService
                 .getScreenProctoringSettings(new EntityKey(modelId, EntityType.EXAM_TEMPLATE))
                 .getOrThrow();
