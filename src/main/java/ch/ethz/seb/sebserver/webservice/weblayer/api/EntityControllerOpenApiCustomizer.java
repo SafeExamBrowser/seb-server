@@ -19,7 +19,9 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import ch.ethz.seb.sebserver.gbl.api.APIMessage;
+import ch.ethz.seb.sebserver.gbl.model.Domain;
 import ch.ethz.seb.sebserver.gbl.model.Entity;
+import ch.ethz.seb.sebserver.gbl.model.exam.Exam;
 import ch.ethz.seb.sebserver.gbl.model.exam.ExamTemplate;
 import ch.ethz.seb.sebserver.gbl.model.institution.Institution;
 import ch.ethz.seb.sebserver.gbl.model.institution.LmsSetup;
@@ -32,6 +34,7 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.BooleanSchema;
 import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
@@ -82,7 +85,20 @@ public class EntityControllerOpenApiCustomizer {
                     booleanFilter(Entity.FILTER_ATTR_ACTIVE, "Filters assessment tools by active state.")),
             ExamTemplate.class, List.of(
                     stringFilter(Entity.FILTER_ATTR_NAME, "Filters exam templates by name."),
-                    stringFilter(ExamTemplate.FILTER_ATTR_EXAM_TYPE, "Filters exam templates by exam type.")));
+                    stringFilter(ExamTemplate.FILTER_ATTR_EXAM_TYPE, "Filters exam templates by exam type.")),
+            Exam.class, List.of(
+                    stringFilter(Domain.EXAM.ATTR_QUIZ_NAME, "Filters exams by quiz name (contains)."),
+                    stringFilter(
+                            Exam.FILTER_ATTR_STATUS,
+                            "Filters exams by status: one status or a comma-separated list, e.g. RUNNING,FINISHED."),
+                    stringFilter(
+                            Exam.FILTER_ATTR_TYPE,
+                            "Filters exams by exam type: one type or a comma-separated list, e.g. BYOD,VDI."),
+                    longFilter(
+                            Exam.FILTER_ATTR_START_TIME_MILLIS,
+                            "Filters exams by start date: the calendar day of this timestamp (epoch milliseconds) "
+                                    + "in the current user's time zone."),
+                    booleanFilter(Entity.FILTER_ATTR_ACTIVE, "Filters exams by active state.")));
 
     private final ApplicationContext applicationContext;
 
@@ -187,6 +203,10 @@ public class EntityControllerOpenApiCustomizer {
 
     private static EntityFilterParameter booleanFilter(final String name, final String description) {
         return new EntityFilterParameter(name, BooleanSchema::new, description);
+    }
+
+    private static EntityFilterParameter longFilter(final String name, final String description) {
+        return new EntityFilterParameter(name, () -> new IntegerSchema().format("int64"), description);
     }
 
     /** Drops the generic {@code filterCriteria} {@link org.springframework.util.MultiValueMap} parameter that Springdoc
