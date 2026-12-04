@@ -24,6 +24,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import ch.ethz.seb.sebserver.gbl.Constants;
 import ch.ethz.seb.sebserver.gbl.api.EntityType;
@@ -107,6 +108,7 @@ public final class Exam implements GrantEntity {
     public final Boolean lmsAvailable;
 
     @JsonProperty(EXAM.ATTR_QUIZ_NAME)
+    @Schema(maxLength = 255)
     public final String name;
 
     @JsonProperty(EXAM.ATTR_QUIZ_START_TIME)
@@ -407,6 +409,7 @@ public final class Exam implements GrantEntity {
     }
 
     @JsonProperty(QuizData.QUIZ_ATTR_DESCRIPTION)
+    @Schema(maxLength = 4000)
     public String getDescription() {
         return this.getAdditionalAttribute(QuizData.QUIZ_ATTR_DESCRIPTION);
     }
