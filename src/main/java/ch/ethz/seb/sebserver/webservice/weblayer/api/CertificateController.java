@@ -60,9 +60,11 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("${sebserver.webservice.api.admin.endpoint}" + API.CERTIFICATE_ENDPOINT)
+@Tag(name = "Certificate", description = "Certificate administration endpoints.")
 @SecurityRequirement(name = WebserviceConfig.SWAGGER_AUTH_ADMIN_API)
 public class CertificateController {
 

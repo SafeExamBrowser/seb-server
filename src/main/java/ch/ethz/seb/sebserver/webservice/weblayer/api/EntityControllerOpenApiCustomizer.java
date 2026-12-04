@@ -54,6 +54,7 @@ public class EntityControllerOpenApiCustomizer {
 
     private static final String CREATE_METHOD_NAME = "create";
     private static final String GET_PAGE_METHOD_NAME = "getPage";
+    private static final String GET_NAMES_METHOD_NAME = "getNames";
     private static final String FORM_PARAMS_PARAMETER = "formParams";
     private static final String FILTER_CRITERIA_PARAMETER = "filterCriteria";
     private static final String CONTROLLER_SUFFIX = "Controller";
@@ -140,14 +141,15 @@ public class EntityControllerOpenApiCustomizer {
         };
     }
 
-    /** Adds explicit flat query parameters for the generic {@code getPage} filter map.
+    /** Adds explicit flat query parameters for the generic filter map of {@code getPage} and {@code getNames}.
+     * Both filter through {@code getAll(filterMap)}, so they accept the same filters.
      * The backend still receives a MultiValueMap, but generated clients see typed domain filters. */
     private static void addEntityFilterParameters(
             final Operation operation,
             final String methodName,
             final Class<?> controllerType) {
 
-        if (!GET_PAGE_METHOD_NAME.equals(methodName)) {
+        if (!GET_PAGE_METHOD_NAME.equals(methodName) && !GET_NAMES_METHOD_NAME.equals(methodName)) {
             return;
         }
 
