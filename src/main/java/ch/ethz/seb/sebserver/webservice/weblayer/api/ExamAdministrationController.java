@@ -72,6 +72,7 @@ import ch.ethz.seb.sebserver.webservice.servicelayer.session.ExamSessionService;
 import ch.ethz.seb.sebserver.webservice.servicelayer.validation.BeanValidationService;
 import ch.ethz.seb.sebserver.webservice.WebserviceConfig;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -208,6 +209,7 @@ public class ExamAdministrationController extends EntityController<Exam, Exam> {
                     + API.EXAM_ADMINISTRATION_ARCHIVE_PATH_SEGMENT,
             method = RequestMethod.PATCH,
             produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(operationId = "archiveExam")
     public Exam archive(
             @PathVariable final Long modelId,
             @RequestParam(
