@@ -21,6 +21,7 @@ import java.util.function.Supplier;
 import ch.ethz.seb.sebserver.gbl.api.APIMessage;
 import ch.ethz.seb.sebserver.gbl.model.Domain;
 import ch.ethz.seb.sebserver.gbl.model.Entity;
+import ch.ethz.seb.sebserver.gbl.model.exam.ClientGroup;
 import ch.ethz.seb.sebserver.gbl.model.exam.Exam;
 import ch.ethz.seb.sebserver.gbl.model.exam.ExamTemplate;
 import ch.ethz.seb.sebserver.gbl.model.institution.Institution;
@@ -98,7 +99,9 @@ public class EntityControllerOpenApiCustomizer {
                             Exam.FILTER_ATTR_START_TIME_MILLIS,
                             "Filters exams by start date: the calendar day of this timestamp (epoch milliseconds) "
                                     + "in the current user's time zone."),
-                    booleanFilter(Entity.FILTER_ATTR_ACTIVE, "Filters exams by active state.")));
+                    booleanFilter(Entity.FILTER_ATTR_ACTIVE, "Filters exams by active state.")),
+            ClientGroup.class, List.of(
+                    longFilter(ClientGroup.FILTER_ATTR_EXAM_ID, "Filters client groups by their exam.")));
 
     private final ApplicationContext applicationContext;
 
