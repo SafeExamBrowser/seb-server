@@ -65,10 +65,16 @@ import ch.ethz.seb.sebserver.webservice.servicelayer.authorization.UserService;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.FilterMap;
 import ch.ethz.seb.sebserver.webservice.servicelayer.exam.ExamAdminService;
 import ch.ethz.seb.sebserver.webservice.servicelayer.institution.SecurityKeyService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("${sebserver.webservice.api.admin.endpoint}" + API.EXAM_MONITORING_ENDPOINT)
+@Tag(name = "ExamMonitoring", description = "Exam monitoring endpoints.")
 @SecurityRequirement(name = WebserviceConfig.SWAGGER_AUTH_ADMIN_API)
 public class ExamMonitoringController {
 
@@ -149,6 +155,35 @@ public class ExamMonitoringController {
      *            descending sort order
      * @param allRequestParams a MultiValueMap of all request parameter that is used for filtering
      * @return Page of domain-model-entities of specified type */
+    @Operation(
+            operationId = "getExamMonitorings",
+            parameters = {
+                    @Parameter(
+                            name = Domain.EXAM.ATTR_QUIZ_NAME,
+                            in = ParameterIn.QUERY,
+                            required = false,
+                            description = "Filters exams by quiz name (contains).",
+                            schema = @Schema(type = "string")),
+                    @Parameter(
+                            name = Exam.FILTER_ATTR_STATUS,
+                            in = ParameterIn.QUERY,
+                            required = false,
+                            description = "Filters exams by status: RUNNING, TEST_RUN or both comma-separated "
+                                    + "(the default).",
+                            schema = @Schema(type = "string")),
+                    @Parameter(
+                            name = Exam.FILTER_ATTR_TYPE,
+                            in = ParameterIn.QUERY,
+                            required = false,
+                            description = "Filters exams by exam type: one type or a comma-separated list, e.g. BYOD,VDI.",
+                            schema = @Schema(type = "string")),
+                    @Parameter(
+                            name = Exam.FILTER_ATTR_START_TIME_MILLIS,
+                            in = ParameterIn.QUERY,
+                            required = false,
+                            description = "Filters exams by start date: the calendar day of this timestamp (epoch "
+                                    + "milliseconds) in the current user's time zone.",
+                            schema = @Schema(type = "integer", format = "int64")) })
     @RequestMapping(
             method = RequestMethod.GET,
             produces = MediaType.APPLICATION_JSON_VALUE)
@@ -160,7 +195,7 @@ public class ExamMonitoringController {
             @RequestParam(name = Page.ATTR_PAGE_NUMBER, required = false) final Integer pageNumber,
             @RequestParam(name = Page.ATTR_PAGE_SIZE, required = false) final Integer pageSize,
             @RequestParam(name = Page.ATTR_SORT, required = false) final String sort,
-            @RequestParam final MultiValueMap<String, String> allRequestParams,
+            @Parameter(hidden = true) @RequestParam final MultiValueMap<String, String> allRequestParams,
             final HttpServletRequest request) {
 
         this.authorization.checkRole(
@@ -213,6 +248,41 @@ public class ExamMonitoringController {
      *            descending sort order
      * @param allRequestParams a MultiValueMap of all request parameter that is used for filtering
      * @return Page of domain-model-entities of specified type */
+    @Operation(
+            operationId = "getFinishedExamsPage",
+            parameters = {
+                    @Parameter(
+                            name = Domain.EXAM.ATTR_QUIZ_NAME,
+                            in = ParameterIn.QUERY,
+                            required = false,
+                            description = "Filters exams by quiz name (contains).",
+                            schema = @Schema(type = "string")),
+                    @Parameter(
+                            name = Exam.FILTER_ATTR_STATUS,
+                            in = ParameterIn.QUERY,
+                            required = false,
+                            description = "Filters exams by status: FINISHED, ARCHIVED or both comma-separated "
+                                    + "(the default).",
+                            schema = @Schema(type = "string")),
+                    @Parameter(
+                            name = Exam.FILTER_ATTR_TYPE,
+                            in = ParameterIn.QUERY,
+                            required = false,
+                            description = "Filters exams by exam type: one type or a comma-separated list, e.g. BYOD,VDI.",
+                            schema = @Schema(type = "string")),
+                    @Parameter(
+                            name = Exam.FILTER_ATTR_START_TIME_MILLIS,
+                            in = ParameterIn.QUERY,
+                            required = false,
+                            description = "Filters exams by start date: the calendar day of this timestamp (epoch "
+                                    + "milliseconds) in the current user's time zone.",
+                            schema = @Schema(type = "integer", format = "int64")),
+                    @Parameter(
+                            name = Exam.FILTER_ATTR_ACTIVE,
+                            in = ParameterIn.QUERY,
+                            required = false,
+                            description = "Filters exams by active state. Default: active exams only.",
+                            schema = @Schema(type = "boolean")) })
     @RequestMapping(
             path = API.EXAM_MONITORING_FINISHED_ENDPOINT,
             method = RequestMethod.GET,
@@ -225,7 +295,7 @@ public class ExamMonitoringController {
             @RequestParam(name = Page.ATTR_PAGE_NUMBER, required = false) final Integer pageNumber,
             @RequestParam(name = Page.ATTR_PAGE_SIZE, required = false) final Integer pageSize,
             @RequestParam(name = Page.ATTR_SORT, required = false) final String sort,
-            @RequestParam final MultiValueMap<String, String> allRequestParams,
+            @Parameter(hidden = true) @RequestParam final MultiValueMap<String, String> allRequestParams,
             final HttpServletRequest request) {
 
 

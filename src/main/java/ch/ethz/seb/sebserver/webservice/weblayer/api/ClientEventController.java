@@ -21,6 +21,12 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.apache.commons.io.IOUtils;
 import org.mybatis.dynamic.sql.SqlTable;
 import org.springframework.http.HttpStatus;
@@ -44,6 +50,7 @@ import ch.ethz.seb.sebserver.gbl.model.session.ClientEvent.ExportType;
 import ch.ethz.seb.sebserver.gbl.model.session.ExtendedClientEvent;
 import ch.ethz.seb.sebserver.gbl.model.user.UserRole;
 import ch.ethz.seb.sebserver.gbl.util.Result;
+import ch.ethz.seb.sebserver.webservice.WebserviceConfig;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ClientEventRecordDynamicSqlSupport;
 import ch.ethz.seb.sebserver.webservice.servicelayer.PaginationService;
 import ch.ethz.seb.sebserver.webservice.servicelayer.authorization.AuthorizationService;
@@ -60,6 +67,8 @@ import ch.ethz.seb.sebserver.webservice.servicelayer.validation.BeanValidationSe
 
 @RestController
 @RequestMapping("${sebserver.webservice.api.admin.endpoint}" + API.SEB_CLIENT_EVENT_ENDPOINT)
+@Tag(name = "ClientEvent", description = "SEB client event endpoints.")
+@SecurityRequirement(name = WebserviceConfig.SWAGGER_AUTH_ADMIN_API)
 public class ClientEventController extends ReadonlyEntityController<ClientEvent, ClientEvent> {
 
     private final ExamDAO examDao;
@@ -173,6 +182,19 @@ public class ClientEventController extends ReadonlyEntityController<ClientEvent,
                 .getOrThrow();
     }
 
+    @Operation(
+            parameters = @Parameter(
+                    name = ExtendedClientEvent.FILTER_ATTRIBUTE_EXAM,
+                    in = ParameterIn.QUERY,
+                    required = false,
+                    description = "Exports the events of the SEB client connections of this exam.",
+                    schema = @Schema(type = "integer", format = "int64")),
+            responses = @ApiResponse(
+                    responseCode = "200",
+                    description = "The SEB client events in the requested export format.",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
+                            schema = @Schema(type = "string", format = "binary"))))
     @RequestMapping(
             path = API.SEB_CLIENT_EVENT_EXPORT_PATH_SEGMENT,
             method = RequestMethod.GET,
@@ -192,7 +214,7 @@ public class ClientEventController extends ReadonlyEntityController<ClientEvent,
                     required = false,
                     defaultValue = "false") final boolean includeExamDetails,
             @RequestParam(name = Page.ATTR_SORT, required = false) final String sort,
-            @RequestParam final MultiValueMap<String, String> allRequestParams,
+            @Parameter(hidden = true) @RequestParam final MultiValueMap<String, String> allRequestParams,
             final HttpServletRequest request,
             final HttpServletResponse response) throws IOException {
 
