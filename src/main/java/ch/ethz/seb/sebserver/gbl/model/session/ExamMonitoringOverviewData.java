@@ -13,6 +13,7 @@ import java.util.Collection;
 import ch.ethz.seb.sebserver.gbl.model.Domain;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ExamMonitoringOverviewData(
@@ -74,6 +75,8 @@ public record ExamMonitoringOverviewData(
         }
     }
 
+    // named apart from the exam's client group entity, which shares the class name
+    @Schema(name = "MonitoringOverviewClientGroup")
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class ClientGroup {
         @JsonProperty(Domain.CLIENT_GROUP.ATTR_ID) public final Long id;
@@ -81,6 +84,7 @@ public record ExamMonitoringOverviewData(
         @JsonProperty("clientAmount") public int clientAmount;
         @JsonProperty("activeClients") public int activeClients;
         @JsonProperty("spsGroupUUID") public final String spsGroupUUID;
+        @Schema(allowableValues = { "NONE", "IP_V4_RANGE", "CLIENT_OS", "NAME_ALPHABETICAL_RANGE", "SP_FALLBACK_GROUP" })
         @JsonProperty("type") public final String type;
         @JsonProperty("typeValue") public final String typeValue;
 
