@@ -124,12 +124,23 @@ public class ClientEventController extends ReadonlyEntityController<ClientEvent,
                             description = "The institution identifier of the request.\n"
                                     + "Default is the institution identifier of the institution of the current user"),
                     @Parameter(
-                            name = "filterCriteria",
-                            description = "Additional filter criterias \n" +
-                                    "For OpenAPI 3 input please use the form: {\"columnName\":\"filterValue\"}",
-                            example = "{}",
+                            name = ClientEvent.FILTER_ATTR_CONNECTION_ID,
+                            in = ParameterIn.QUERY,
                             required = false,
-                            allowEmptyValue = false)
+                            description = "Filters the events by the SEB client connection that sent them.",
+                            schema = @Schema(type = "integer", format = "int64")),
+                    @Parameter(
+                            name = ClientEvent.FILTER_ATTR_TYPE,
+                            in = ParameterIn.QUERY,
+                            required = false,
+                            description = "Filters the events by type.",
+                            schema = @Schema(implementation = ClientEvent.EventType.class)),
+                    @Parameter(
+                            name = ClientEvent.FILTER_ATTR_TEXT,
+                            in = ParameterIn.QUERY,
+                            required = false,
+                            description = "Filters the events by text (contains).",
+                            schema = @Schema(type = "string"))
             })
     @RequestMapping(
             path = API.SEB_CLIENT_EVENT_SEARCH_PATH_SEGMENT,
@@ -143,7 +154,7 @@ public class ClientEventController extends ReadonlyEntityController<ClientEvent,
             @RequestParam(name = Page.ATTR_PAGE_NUMBER, required = false) final Integer pageNumber,
             @RequestParam(name = Page.ATTR_PAGE_SIZE, required = false) final Integer pageSize,
             @RequestParam(name = Page.ATTR_SORT, required = false) final String sort,
-            @RequestParam final MultiValueMap<String, String> filterCriteria,
+            @Parameter(hidden = true) @RequestParam final MultiValueMap<String, String> filterCriteria,
             final HttpServletRequest request) {
 
         // at least current user must have base read access for specified entity type within its own institution
