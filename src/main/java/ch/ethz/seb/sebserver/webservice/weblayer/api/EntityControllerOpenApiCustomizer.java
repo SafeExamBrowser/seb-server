@@ -24,6 +24,7 @@ import ch.ethz.seb.sebserver.gbl.model.Entity;
 import ch.ethz.seb.sebserver.gbl.model.exam.ClientGroup;
 import ch.ethz.seb.sebserver.gbl.model.exam.Exam;
 import ch.ethz.seb.sebserver.gbl.model.exam.ExamTemplate;
+import ch.ethz.seb.sebserver.gbl.model.exam.Indicator;
 import ch.ethz.seb.sebserver.gbl.model.institution.Institution;
 import ch.ethz.seb.sebserver.gbl.model.institution.LmsSetup;
 import ch.ethz.seb.sebserver.gbl.model.sebconfig.SEBClientConfig;
@@ -101,7 +102,9 @@ public class EntityControllerOpenApiCustomizer {
                                     + "in the current user's time zone."),
                     booleanFilter(Entity.FILTER_ATTR_ACTIVE, "Filters exams by active state.")),
             ClientGroup.class, List.of(
-                    longFilter(ClientGroup.FILTER_ATTR_EXAM_ID, "Filters client groups by their exam.")));
+                    longFilter(ClientGroup.FILTER_ATTR_EXAM_ID, "Filters client groups by their exam.")),
+            Indicator.class, List.of(
+                    longFilter(Indicator.FILTER_ATTR_EXAM_ID, "Filters indicators by their exam.")));
 
     private final ApplicationContext applicationContext;
 
