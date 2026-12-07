@@ -406,10 +406,32 @@ public class ExamMonitoringController {
                     required = true,
                     defaultValue = UserService.USERS_INSTITUTION_AS_DEFAULT) final Long institutionId,
             @PathVariable(name = API.PARAM_MODEL_ID, required = true) final Long examId,
+            @Parameter(
+                    in = ParameterIn.HEADER,
+                    description = "If true, lists every client connection of the exam and ignores the filter headers. "
+                            + "Otherwise a client is listed if it matches every filter header that is set, and "
+                            + "without any the list is empty.")
             @RequestHeader(name = API.EXAM_MONITORING_LIST_SHOW_ALL, required = false) final Boolean showAll,
+            @Parameter(
+                    in = ParameterIn.HEADER,
+                    description = "Comma-separated client states to list (CONNECTION_REQUESTED, READY, ACTIVE, "
+                            + "CLOSED, DISABLED), or MISSING for the clients without a recent ping. A client "
+                            + "without a recent ping matches only MISSING.")
             @RequestHeader(name = API.EXAM_MONITORING_LIST_FILTER_SHOW_STATE, required = false) final String showStates,
+            @Parameter(
+                    in = ParameterIn.HEADER,
+                    description = "Comma-separated ids of the client groups whose clients to list; 0 lists the "
+                            + "clients in no group.")
             @RequestHeader(name = API.EXAM_MONITORING_LIST_FILTER_SHOW_GROUPS, required = false) final String showGroups,
+            @Parameter(
+                    in = ParameterIn.HEADER,
+                    description = "Comma-separated indicator types (BATTERY_STATUS, WLAN_STATUS): lists the active "
+                            + "clients with a warning or an incident of one of them.")
             @RequestHeader(name = API.EXAM_MONITORING_LIST_FILTER_SHOW_INCIDENTS, required = false) final String showIncidences,
+            @Parameter(
+                    in = ParameterIn.HEADER,
+                    description = "Comma-separated notification types (LOCK_SCREEN, RAISE_HAND): lists the clients "
+                            + "with one of them pending.")
             @RequestHeader(name = API.EXAM_MONITORING_LIST_FILTER_SHOW_NOTIFICATIONS, required = false) final String showNotifications){
 
         final Exam runningExam = checkPrivileges(institutionId, examId);
