@@ -96,10 +96,12 @@ public class EntityControllerOpenApiCustomizer {
                     stringFilter(
                             Exam.FILTER_ATTR_TYPE,
                             "Filters exams by exam type: one type or a comma-separated list, e.g. BYOD,VDI."),
+                    // the day is taken in the user's time zone, which only getPage adds to the filter map
                     longFilter(
                             Exam.FILTER_ATTR_START_TIME_MILLIS,
                             "Filters exams by start date: the calendar day of this timestamp (epoch milliseconds) "
-                                    + "in the current user's time zone."),
+                                    + "in the current user's time zone.")
+                            .pageOnly(),
                     booleanFilter(Entity.FILTER_ATTR_ACTIVE, "Filters exams by active state.")),
             ClientGroup.class, List.of(
                     longFilter(ClientGroup.FILTER_ATTR_EXAM_ID, "Filters client groups by their exam.")),
@@ -164,7 +166,8 @@ public class EntityControllerOpenApiCustomizer {
     }
 
     /** Adds explicit flat query parameters for the generic filter map of {@code getPage} and {@code getNames}.
-     * Both filter through {@code getAll(filterMap)}, so they accept the same filters.
+     * Both filter through {@code getAll(filterMap)}, so they accept the same filters, except the page-only ones:
+     * those need what only {@code getPage} adds to the filter map ({@code populateFilterMap}).
      * The backend still receives a MultiValueMap, but generated clients see typed domain filters. */
     private static void addEntityFilterParameters(
             final Operation operation,
@@ -175,10 +178,12 @@ public class EntityControllerOpenApiCustomizer {
             return;
         }
 
+        final boolean namesOperation = GET_NAMES_METHOD_NAME.equals(methodName);
         resolveEntityControllerTypes(controllerType)
                 .map(types -> ENTITY_FILTER_PARAMETERS.get(types.responseType))
-                .ifPresent(filterParameters -> filterParameters.forEach(parameter ->
-                        addQueryParameter(operation, parameter)));
+                .ifPresent(filterParameters -> filterParameters.stream()
+                        .filter(parameter -> !(namesOperation && parameter.pageOnly))
+                        .forEach(parameter -> addQueryParameter(operation, parameter)));
     }
 
     /** Adds one query parameter if Springdoc has not already put a parameter with the same name on the operation. */
@@ -662,21 +667,37 @@ public class EntityControllerOpenApiCustomizer {
         }
     }
 
-    /** OpenAPI-only metadata for one flat entity filter query parameter. */
+    /** OpenAPI-only metadata for one flat entity filter query parameter. A page-only filter is documented on
+     * {@code getPage} but not on {@code getNames}. */
     private static final class EntityFilterParameter {
 
         private final String name;
         private final Supplier<Schema<?>> schemaFactory;
         private final String description;
+        private final boolean pageOnly;
 
         private EntityFilterParameter(
                 final String name,
                 final Supplier<Schema<?>> schemaFactory,
                 final String description) {
 
+            this(name, schemaFactory, description, false);
+        }
+
+        private EntityFilterParameter(
+                final String name,
+                final Supplier<Schema<?>> schemaFactory,
+                final String description,
+                final boolean pageOnly) {
+
             this.name = name;
             this.schemaFactory = schemaFactory;
             this.description = description;
+            this.pageOnly = pageOnly;
+        }
+
+        private EntityFilterParameter pageOnly() {
+            return new EntityFilterParameter(this.name, this.schemaFactory, this.description, true);
         }
 
         private Schema<?> schema() {

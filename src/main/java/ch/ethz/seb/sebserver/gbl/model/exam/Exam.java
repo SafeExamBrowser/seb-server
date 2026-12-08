@@ -108,7 +108,10 @@ public final class Exam implements GrantEntity {
     public final Boolean lmsAvailable;
 
     @JsonProperty(EXAM.ATTR_QUIZ_NAME)
-    @Schema(maxLength = 255)
+    @Schema(
+            maxLength = 255,
+            description = "The quiz name. An exam without a quiz name reads as its external id in square brackets, "
+                    + "which can exceed the maximum length.")
     public final String name;
 
     @JsonProperty(EXAM.ATTR_QUIZ_START_TIME)
