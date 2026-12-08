@@ -16,6 +16,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import ch.ethz.seb.sebserver.gbl.Constants;
 import ch.ethz.seb.sebserver.gbl.api.EntityType;
@@ -140,9 +141,11 @@ public final class ExamConfigurationMap implements GrantEntity {
     public final Long clientGroupId;
 
     @JsonProperty(EXAM_CONFIGURATION_MAP.ATTR_ENCRYPT_SECRET)
+    @Schema(type = "string")
     public final CharSequence encryptSecret;
 
     @JsonProperty(ATTR_CONFIRM_ENCRYPT_SECRET)
+    @Schema(type = "string")
     public final CharSequence confirmEncryptSecret;
 
     public ExamConfigurationMap(

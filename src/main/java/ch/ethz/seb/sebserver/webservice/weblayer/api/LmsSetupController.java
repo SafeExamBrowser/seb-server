@@ -49,9 +49,15 @@ import ch.ethz.seb.sebserver.webservice.servicelayer.dao.LmsSetupDAO;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.UserActivityLogDAO;
 import ch.ethz.seb.sebserver.webservice.servicelayer.lms.impl.LmsSetupChangeEvent;
 import ch.ethz.seb.sebserver.webservice.servicelayer.validation.BeanValidationService;
+import ch.ethz.seb.sebserver.webservice.WebserviceConfig;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("${sebserver.webservice.api.admin.endpoint}" + API.LMS_SETUP_ENDPOINT)
+@Tag(name = "LmsSetup", description = "Assessment tool (LMS setup) administration endpoints.")
+@SecurityRequirement(name = WebserviceConfig.SWAGGER_AUTH_ADMIN_API)
 public class LmsSetupController extends ActivatableEntityController<LmsSetup, LmsSetup> {
 
     private static final Logger log = LoggerFactory.getLogger(LmsSetupController.class);

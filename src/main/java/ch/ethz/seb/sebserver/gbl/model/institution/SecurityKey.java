@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotNull;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import ch.ethz.seb.sebserver.gbl.api.EntityType;
 import ch.ethz.seb.sebserver.gbl.api.POSTMapper;
@@ -58,6 +59,7 @@ public class SecurityKey implements GrantEntity {
 
     @NotNull
     @JsonProperty(SEB_SECURITY_KEY_REGISTRY.ATTR_KEY_VALUE)
+    @Schema(type = "string")
     public final CharSequence key;
 
     @JsonProperty(SEB_SECURITY_KEY_REGISTRY.ATTR_TAG)

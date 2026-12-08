@@ -22,7 +22,12 @@ import ch.ethz.seb.sebserver.webservice.servicelayer.authorization.Authorization
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.*;
 import ch.ethz.seb.sebserver.webservice.servicelayer.exam.ExamTemplateService;
 import ch.ethz.seb.sebserver.webservice.servicelayer.sebconfig.SEBSettingsService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.SchemaProperty;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -30,6 +35,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("${sebserver.webservice.api.admin.endpoint}" + API.SEB_SETTINGS_EXAM_ENDPOINT)
+@Tag(name = "ExamSEBSettings", description = "SEB settings of an exam (its exam configuration).")
 @SecurityRequirement(name = WebserviceConfig.SWAGGER_AUTH_ADMIN_API)
 public class ExamSEBSettingsController {
 
@@ -58,6 +64,9 @@ public class ExamSEBSettingsController {
         this.examTemplateService = examTemplateService;
     }
 
+    @Operation(
+            operationId = "getExamSEBSettings",
+            summary = "Gets the SEB settings of one view of an exam.")
     @RequestMapping(
             path = API.MODEL_ID_VAR_PATH_SEGMENT,
             method = RequestMethod.GET,
@@ -103,6 +112,9 @@ public class ExamSEBSettingsController {
         return allMappings.iterator().next();
     }
 
+    @Operation(
+            operationId = "getExamSEBSettingsTableValues",
+            summary = "Gets the rows of a SEB settings table of an exam.")
     @RequestMapping(
             path = API.MODEL_ID_VAR_PATH_SEGMENT + API.SEB_SETTINGS_TABLE_PATH_SEGMENT,
             method = RequestMethod.GET,
@@ -118,6 +130,9 @@ public class ExamSEBSettingsController {
                 .getOrThrow();
     }
 
+    @Operation(
+            operationId = "saveExamSEBSettingsValue",
+            summary = "Saves one SEB settings value of an exam, a single value or a table cell.")
     @RequestMapping(
             path = API.MODEL_ID_VAR_PATH_SEGMENT,
             method = RequestMethod.POST,
@@ -137,6 +152,17 @@ public class ExamSEBSettingsController {
                 .getOrThrow();
     }
 
+    @Operation(
+            operationId = "addExamSEBSettingsTableRow",
+            summary = "Adds a row with the default values to a SEB settings table of an exam.",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    content = { @Content(
+                            mediaType = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+                            schema = @Schema(type = "object", requiredProperties = { Domain.CONFIGURATION_ATTRIBUTE.ATTR_NAME }),
+                            schemaProperties = {
+                                    @SchemaProperty(
+                                            name = Domain.CONFIGURATION_ATTRIBUTE.ATTR_NAME,
+                                            schema = @Schema(type = "string", description = "The name of the table attribute.")) }) }))
     @RequestMapping(
             path = API.MODEL_ID_VAR_PATH_SEGMENT + 
                     API.SEB_SETTINGS_TABLE_PATH_SEGMENT + 
@@ -155,6 +181,9 @@ public class ExamSEBSettingsController {
                 .getOrThrow();
     }
 
+    @Operation(
+            operationId = "deleteExamSEBSettingsTableRow",
+            summary = "Deletes a row of a SEB settings table of an exam and returns the rows left.")
     @RequestMapping(
             path = API.MODEL_ID_VAR_PATH_SEGMENT + 
                     API.SEB_SETTINGS_TABLE_PATH_SEGMENT + 
@@ -190,6 +219,9 @@ public class ExamSEBSettingsController {
                 .getOrThrow();
     }
 
+    @Operation(
+            operationId = "publishExamSEBSettings",
+            summary = "Publishes the changed SEB settings of an exam and returns the exam.")
     @RequestMapping(
             path = API.MODEL_ID_VAR_PATH_SEGMENT +
                     API.SEB_SETTINGS_PUBLISH,
@@ -210,6 +242,9 @@ public class ExamSEBSettingsController {
                 .getOrThrow();
     }
 
+    @Operation(
+            operationId = "undoExamSEBSettingsChanges",
+            summary = "Undoes the SEB settings changes of an exam since they were last published and returns the exam.")
     @RequestMapping(
             path = API.MODEL_ID_VAR_PATH_SEGMENT +
                     API.SEB_SETTINGS_UNDO,

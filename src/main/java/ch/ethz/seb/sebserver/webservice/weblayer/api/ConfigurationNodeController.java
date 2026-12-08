@@ -68,9 +68,20 @@ import ch.ethz.seb.sebserver.webservice.servicelayer.sebconfig.ExamConfigService
 import ch.ethz.seb.sebserver.webservice.servicelayer.sebconfig.ExamConfigTemplateService;
 import ch.ethz.seb.sebserver.webservice.servicelayer.session.ExamConfigUpdateService;
 import ch.ethz.seb.sebserver.webservice.servicelayer.validation.BeanValidationService;
+import ch.ethz.seb.sebserver.webservice.WebserviceConfig;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("${sebserver.webservice.api.admin.endpoint}" + API.CONFIGURATION_NODE_ENDPOINT)
+@Tag(name = "ConfigurationNode", description = "Configuration node (exam configuration and configuration template) administration endpoints.")
+@SecurityRequirement(name = WebserviceConfig.SWAGGER_AUTH_ADMIN_API)
 public class ConfigurationNodeController extends EntityController<ConfigurationNode, ConfigurationNode> {
 
     private static final Logger log = LoggerFactory.getLogger(ConfigurationNodeController.class);
@@ -254,6 +265,13 @@ public class ConfigurationNodeController extends EntityController<ConfigurationN
         return new ConfigKey(configKey);
     }
 
+    @Operation(
+            responses = @ApiResponse(
+                    responseCode = "200",
+                    description = "The SEB settings of the configuration as a plain XML SEB settings file.",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
+                            schema = @Schema(type = "string", format = "binary"))))
     @RequestMapping(
             path = API.MODEL_ID_VAR_PATH_SEGMENT + API.CONFIGURATION_SEB_SETTINGS_DOWNLOAD_PATH_SEGMENT,
             method = RequestMethod.GET,
@@ -350,6 +368,18 @@ public class ConfigurationNodeController extends EntityController<ConfigurationN
                 .getOrThrow();
     }
 
+    @Operation(
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    required = true,
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
+                            schema = @Schema(type = "string", format = "binary"))),
+            // read from the request for the user activity log, so it is no method parameter
+            parameters = @Parameter(
+                    in = ParameterIn.HEADER,
+                    name = API.IMPORT_FILE_ATTR_NAME,
+                    description = "File name of the imported SEB settings file.",
+                    schema = @Schema(type = "string")))
     @RequestMapping(
             path = API.MODEL_ID_VAR_PATH_SEGMENT + API.CONFIGURATION_IMPORT_PATH_SEGMENT,
             method = RequestMethod.POST,
@@ -357,8 +387,16 @@ public class ConfigurationNodeController extends EntityController<ConfigurationN
             produces = MediaType.APPLICATION_JSON_VALUE)
     public Configuration importExamConfigOnExistingConfig(
             @PathVariable final Long modelId,
-            @RequestHeader(name = API.IMPORT_PASSWORD_ATTR_NAME, required = false) final String password,
-            @RequestHeader(name = API.QUIT_PASSWORD_ATTR_NAME, required = false) final String quitPassword,
+            @Parameter(
+                    in = ParameterIn.HEADER,
+                    description = "Password of a password protected SEB settings file.") @RequestHeader(
+                            name = API.IMPORT_PASSWORD_ATTR_NAME,
+                            required = false) final String password,
+            @Parameter(
+                    in = ParameterIn.HEADER,
+                    description = "Quit password the configuration gets after the import.") @RequestHeader(
+                            name = API.QUIT_PASSWORD_ATTR_NAME,
+                            required = false) final String quitPassword,
             @RequestParam(
                     name = API.PARAM_INSTITUTION_ID,
                     required = true,

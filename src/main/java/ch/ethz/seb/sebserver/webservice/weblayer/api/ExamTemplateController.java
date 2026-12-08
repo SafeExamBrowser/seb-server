@@ -529,9 +529,12 @@ public class ExamTemplateController extends EntityController<ExamTemplate, ExamT
     }
 
     @Operation(
-            hidden = true,
+            operationId = "createExamTemplateClientGroup",
+            summary = "Creates a new client group for the given exam template.",
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-                    content = { @Content(mediaType = MediaType.APPLICATION_FORM_URLENCODED_VALUE) }))
+                    content = { @Content(
+                            mediaType = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+                            schema = @Schema(implementation = ClientGroupTemplate.class)) }))
     @RequestMapping(
             path = API.EXAM_TEMPLATE_CLIENT_GROUP_PATH_SEGMENT,
             method = RequestMethod.POST,
@@ -561,7 +564,9 @@ public class ExamTemplateController extends EntityController<ExamTemplate, ExamT
                 .getOrThrow();
     }
 
-    @Operation(hidden = true)
+    @Operation(
+            operationId = "editExamTemplateClientGroup",
+            summary = "Saves changes to an existing client group of an exam template.")
     @RequestMapping(
             path = API.EXAM_TEMPLATE_CLIENT_GROUP_PATH_SEGMENT,
             method = RequestMethod.PUT,
@@ -586,7 +591,9 @@ public class ExamTemplateController extends EntityController<ExamTemplate, ExamT
                 .getOrThrow();
     }
 
-    @Operation(hidden = true)
+    @Operation(
+            operationId = "deleteExamTemplateClientGroup",
+            summary = "Deletes the given client group of the given exam template.")
     @RequestMapping(
             path = API.PARENT_MODEL_ID_VAR_PATH_SEGMENT
                     + API.EXAM_TEMPLATE_CLIENT_GROUP_PATH_SEGMENT
