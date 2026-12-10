@@ -1,9 +1,11 @@
 package ch.ethz.seb.sebserver.webservice.datalayer.checks;
 
+import ch.ethz.seb.sebserver.gbl.api.EntityType;
 import ch.ethz.seb.sebserver.gbl.util.Result;
 import ch.ethz.seb.sebserver.webservice.DBIntegrityCheck;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ConfigurationAttributeRecordMapper;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.ConfigurationAttributeRecord;
+import ch.ethz.seb.sebserver.webservice.servicelayer.dao.ResourceNotFoundException;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -40,7 +42,8 @@ public class UpdateSEBServerVersionSEBSetting implements DBIntegrityCheck  {
 
             String currentVersion = environment.getProperty("sebserver.version", "");
             final ConfigurationAttributeRecord record = configurationAttributeRecordMapper
-                    .selectByPrimaryKey(1000L);
+                    .selectByPrimaryKey(1000L)
+                    .orElseThrow(() -> new ResourceNotFoundException(EntityType.CONFIGURATION_ATTRIBUTE, "1000"));
             final String defaultValue = record.getDefaultValue();
 
             if (currentVersion.endsWith("-SNAPSHOT")) {

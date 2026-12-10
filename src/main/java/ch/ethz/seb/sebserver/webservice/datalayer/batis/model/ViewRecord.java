@@ -3,22 +3,22 @@ package ch.ethz.seb.sebserver.webservice.datalayer.batis.model;
 import jakarta.annotation.Generated;
 
 public class ViewRecord {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.034+02:00", comments="Source field: view.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.id")
     private Long id;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.034+02:00", comments="Source field: view.name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.name")
     private String name;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.034+02:00", comments="Source field: view.columns")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.columns")
     private Integer columns;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.034+02:00", comments="Source field: view.position")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.position")
     private Integer position;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.034+02:00", comments="Source field: view.template_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.template_id")
     private Long templateId;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.034+02:00", comments="Source Table: view")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source Table: view")
     public ViewRecord(Long id, String name, Integer columns, Integer position, Long templateId) {
         this.id = id;
         this.name = name;
@@ -27,38 +27,63 @@ public class ViewRecord {
         this.templateId = templateId;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.034+02:00", comments="Source field: view.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source Table: view")
+    public ViewRecord() {
+        super();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.id")
     public Long getId() {
         return id;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.034+02:00", comments="Source field: view.name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.id")
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.name")
     public String getName() {
         return name;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.034+02:00", comments="Source field: view.columns")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.name")
+    public void setName(String name) {
+        this.name = name == null ? null : name.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.columns")
     public Integer getColumns() {
         return columns;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.034+02:00", comments="Source field: view.position")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.columns")
+    public void setColumns(Integer columns) {
+        this.columns = columns;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.position")
     public Integer getPosition() {
         return position;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.034+02:00", comments="Source field: view.template_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.position")
+    public void setPosition(Integer position) {
+        this.position = position;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.template_id")
     public Long getTemplateId() {
         return templateId;
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table view
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source field: view.template_id")
+    public void setTemplateId(Long templateId) {
+        this.templateId = templateId;
+    }
+
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source Table: view")
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append(getClass().getSimpleName());
@@ -73,13 +98,8 @@ public class ViewRecord {
         return sb.toString();
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table view
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source Table: view")
     public boolean equals(Object that) {
         if (this == that) {
             return true;
@@ -98,13 +118,8 @@ public class ViewRecord {
             && (this.getTemplateId() == null ? other.getTemplateId() == null : this.getTemplateId().equals(other.getTemplateId()));
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table view
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.7890107+01:00", comments="Source Table: view")
     public int hashCode() {
         final int prime = 31;
         int result = 1;

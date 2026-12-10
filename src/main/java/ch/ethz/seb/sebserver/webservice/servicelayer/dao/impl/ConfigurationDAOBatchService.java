@@ -122,7 +122,7 @@ public class ConfigurationDAOBatchService {
 
         return Result.tryCatch(() -> {
 
-            final Long count = this.batchConfigurationNodeRecordMapper.countByExample()
+            final long count = this.batchConfigurationNodeRecordMapper.count(c -> c
                     .where(
                             ConfigurationNodeRecordDynamicSqlSupport.name,
                             isEqualTo(data.name))
@@ -131,11 +131,9 @@ public class ConfigurationDAOBatchService {
                             SqlBuilder.isEqualTo(data.type.name()))
                     .and(
                             ConfigurationNodeRecordDynamicSqlSupport.institutionId,
-                            SqlBuilder.isEqualTo(data.institutionId))
-                    .build()
-                    .execute();
+                            SqlBuilder.isEqualTo(data.institutionId)));
 
-            if (count != null && count > 0) {
+            if (count > 0) {
                 throw new FieldValidationException("name", "configurationNode:name:exists");
             }
 
@@ -172,16 +170,11 @@ public class ConfigurationDAOBatchService {
     Result<ConfigurationTableValues> saveNewTableValues(final ConfigurationTableValues value) {
         return checkInstitutionalIntegrity(value)
                 .map(this::checkFollowUpIntegrity)
-                .map(val -> {
-                    final ConfigurationAttributeRecord record = this.batchConfigurationAttributeRecordMapper
-                            .selectByPrimaryKey(val.attributeId);
-                    if (record == null) {
-                        throw new ResourceNotFoundException(
+                .map(val -> this.batchConfigurationAttributeRecordMapper
+                        .selectByPrimaryKey(val.attributeId)
+                        .orElseThrow(() -> new ResourceNotFoundException(
                                 EntityType.CONFIGURATION_ATTRIBUTE,
-                                String.valueOf(val.attributeId));
-                    }
-                    return record;
-                })
+                                String.valueOf(val.attributeId))))
                 .map(attributeRecord -> {
 
                     final String type = attributeRecord.getType();
@@ -203,12 +196,9 @@ public class ConfigurationDAOBatchService {
 
             // with actual attribute values
             final List<ConfigurationValueRecord> allValues = this.batchConfigurationValueRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ConfigurationValueRecordDynamicSqlSupport.configurationId,
-                            isEqualTo(followupConfig.getId()))
-                    .build()
-                    .execute();
+                            isEqualTo(followupConfig.getId())));
 
             // get current versions count
 
@@ -248,23 +238,23 @@ public class ConfigurationDAOBatchService {
                     .forEach(this.batchConfigurationValueRecordMapper::insert);
 
             return this.batchConfigurationRecordMapper
-                    .selectByPrimaryKey(newFollowup.getId());
+                    .selectByPrimaryKey(newFollowup.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.CONFIGURATION,
+                            String.valueOf(newFollowup.getId())));
 
         })
                 .flatMap(ConfigurationDAOImpl::toDomainModel);
     }
 
     private String generateVersionName(final Long configurationNodeId) {
-        final Long versions = this.batchConfigurationRecordMapper
-                .countByExample()
-                .where(
+        final long versions = this.batchConfigurationRecordMapper
+                .count(c -> c.where(
                         ConfigurationRecordDynamicSqlSupport.configurationNodeId,
                         isEqualTo(configurationNodeId))
                 .and(
                         ConfigurationRecordDynamicSqlSupport.followup,
-                        isNotEqualTo(BooleanUtils.toInteger(true)))
-                .build()
-                .execute();
+                        isNotEqualTo(BooleanUtils.toInteger(true))));
         return "v" + versions;
     }
 
@@ -272,13 +262,10 @@ public class ConfigurationDAOBatchService {
         return Result.tryCatch(() -> {
             // get all configurations of the node
             final List<ConfigurationRecord> configs = this.batchConfigurationRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ConfigurationRecordDynamicSqlSupport.configurationNodeId,
                             isEqualTo(configurationNodeId))
-                    .orderBy(ConfigurationRecordDynamicSqlSupport.versionDate)
-                    .build()
-                    .execute();
+                    .orderBy(ConfigurationRecordDynamicSqlSupport.versionDate));
 
             return configs.getLast();
         })
@@ -309,38 +296,29 @@ public class ConfigurationDAOBatchService {
 
             // get requested configuration in history...
             final ConfigurationRecord config = this.batchConfigurationRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ConfigurationRecordDynamicSqlSupport.configurationNodeId,
                             isEqualTo(configurationNodeId))
                     .and(
                             ConfigurationRecordDynamicSqlSupport.id,
-                            isEqualTo(configId))
-                    .build()
-                    .execute()
+                            isEqualTo(configId)))
                     .stream()
                     .collect(Utils.toSingleton());
 
             // with historic attribute values
             final List<ConfigurationValueRecord> historicValues = this.batchConfigurationValueRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ConfigurationValueRecordDynamicSqlSupport.configurationId,
-                            isEqualTo(config.getId()))
-                    .build()
-                    .execute();
+                            isEqualTo(config.getId())));
 
             // get follow-up configuration id
             final ConfigurationRecord followup = getFollowupConfigurationRecord(configurationNodeId);
 
             // delete all values of the follow-up
             this.batchConfigurationValueRecordMapper
-                    .deleteByExample()
-                    .where(
+                    .delete(c -> c.where(
                             ConfigurationValueRecordDynamicSqlSupport.configurationId,
-                            isEqualTo(followup.getId()))
-                    .build()
-                    .execute();
+                            isEqualTo(followup.getId())));
 
             // restore all current values of the follow-up with historic values
             historicValues.stream()
@@ -367,7 +345,7 @@ public class ConfigurationDAOBatchService {
 
         return Result.tryCatch(() -> {
 
-            final Long count = this.batchConfigurationNodeRecordMapper.countByExample()
+            final long count = this.batchConfigurationNodeRecordMapper.count(c -> c
                     .where(
                             ConfigurationNodeRecordDynamicSqlSupport.name,
                             isEqualTo(copyInfo.name))
@@ -376,16 +354,17 @@ public class ConfigurationDAOBatchService {
                             SqlBuilder.isEqualTo(copyInfo.configurationType.name()))
                     .and(
                             ConfigurationNodeRecordDynamicSqlSupport.institutionId,
-                            isEqualTo(institutionId))
-                    .build()
-                    .execute();
+                            isEqualTo(institutionId)));
 
-            if (count != null && count > 0) {
+            if (count > 0) {
                 throw new FieldValidationException("name", "configurationNode:name:exists");
             }
 
             final ConfigurationNodeRecord sourceNode = this.batchConfigurationNodeRecordMapper
-                    .selectByPrimaryKey(copyInfo.configurationNodeId);
+                    .selectByPrimaryKey(copyInfo.configurationNodeId)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.CONFIGURATION_NODE,
+                            String.valueOf(copyInfo.configurationNodeId)));
 
             if (!sourceNode.getInstitutionId().equals(institutionId)) {
                 throw new IllegalArgumentException("Institution integrity violation");
@@ -430,12 +409,9 @@ public class ConfigurationDAOBatchService {
         this.batchSqlSessionTemplate.flushStatements();
 
         final List<ConfigurationRecord> configs = this.batchConfigurationRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ConfigurationRecordDynamicSqlSupport.configurationNodeId,
-                        isEqualTo(nodeRec.getId()))
-                .build()
-                .execute();
+                        isEqualTo(nodeRec.getId())));
 
         if (BooleanUtils.toBoolean(copyInfo.withHistory)) {
             configs.forEach(configRec -> this.copyConfiguration(
@@ -494,7 +470,10 @@ public class ConfigurationDAOBatchService {
 
         return Result.tryCatch(() -> {
             final ConfigurationRecord fromRecord = this.batchConfigurationRecordMapper
-                    .selectByPrimaryKey(fromConfigurationId);
+                    .selectByPrimaryKey(fromConfigurationId)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.CONFIGURATION,
+                            String.valueOf(fromConfigurationId)));
 
             if (!fromRecord.getInstitutionId().equals(institutionId)) {
                 throw new IllegalArgumentException("Institution integrity violation");
@@ -527,15 +506,12 @@ public class ConfigurationDAOBatchService {
             final Long toConfigId) {
 
         this.batchConfigurationValueRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ConfigurationValueRecordDynamicSqlSupport.institutionId,
                         isEqualTo(institutionId))
                 .and(
                         ConfigurationValueRecordDynamicSqlSupport.configurationId,
-                        isEqualTo(fromConfigId))
-                .build()
-                .execute()
+                        isEqualTo(fromConfigId)))
                 .stream()
                 .map(fromRec -> new ConfigurationValueRecord(
                         null,
@@ -551,15 +527,12 @@ public class ConfigurationDAOBatchService {
 
     private ConfigurationRecord getFollowupConfigurationRecord(final Long configurationNodeId) {
         return this.batchConfigurationRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ConfigurationRecordDynamicSqlSupport.configurationNodeId,
                         isEqualTo(configurationNodeId))
                 .and(
                         ConfigurationRecordDynamicSqlSupport.followup,
-                        isEqualTo(BooleanUtils.toInteger(true)))
-                .build()
-                .execute()
+                        isEqualTo(BooleanUtils.toInteger(true))))
                 .stream()
                 .collect(Utils.toSingleton());
     }
@@ -570,12 +543,9 @@ public class ConfigurationDAOBatchService {
 
         final Map<Long, ConfigurationAttributeRecord> attributeMap =
                 this.batchConfigurationAttributeRecordMapper
-                        .selectByExample()
-                        .where(
+                        .select(c -> c.where(
                                 ConfigurationAttributeRecordDynamicSqlSupport.parentId,
-                                isEqualTo(attributeRecord.getId()))
-                        .build()
-                        .execute()
+                                isEqualTo(attributeRecord.getId())))
                         .stream()
                         .collect(Collectors.toMap(ConfigurationAttributeRecord::getId, Function.identity()));
 
@@ -586,15 +556,13 @@ public class ConfigurationDAOBatchService {
 
         // first delete all old values of this table
         if (!columnAttributeIds.isEmpty()) {
-            this.batchConfigurationValueRecordMapper.deleteByExample()
+            this.batchConfigurationValueRecordMapper.delete(c -> c
                     .where(
                             ConfigurationValueRecordDynamicSqlSupport.configurationId,
                             isEqualTo(value.configurationId))
                     .and(
                             ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId,
-                            SqlBuilder.isIn(columnAttributeIds))
-                    .build()
-                    .execute();
+                            SqlBuilder.isIn(columnAttributeIds)));
         }
 
         // then add the new values
@@ -658,7 +626,10 @@ public class ConfigurationDAOBatchService {
 
     private Result<ConfigurationTableValues> checkInstitutionalIntegrity(final ConfigurationTableValues data) {
         return Result.tryCatch(() -> {
-            final ConfigurationRecord r = this.batchConfigurationRecordMapper.selectByPrimaryKey(data.configurationId);
+            final ConfigurationRecord r = this.batchConfigurationRecordMapper.selectByPrimaryKey(data.configurationId)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.CONFIGURATION,
+                            String.valueOf(data.configurationId)));
             if (r.getInstitutionId().longValue() != data.institutionId.longValue()) {
                 throw new IllegalArgumentException("Institutional integrity constraint violation");
             }
@@ -673,7 +644,10 @@ public class ConfigurationDAOBatchService {
 
     private void checkFollowUp(final Long configurationId) {
         final ConfigurationRecord config = this.batchConfigurationRecordMapper
-                .selectByPrimaryKey(configurationId);
+                .selectByPrimaryKey(configurationId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        EntityType.CONFIGURATION,
+                        String.valueOf(configurationId)));
 
         if (!BooleanUtils.toBoolean(config.getFollowup())) {
             throw new IllegalArgumentException(
@@ -739,9 +713,7 @@ public class ConfigurationDAOBatchService {
 
             // go through all configuration attributes and create and store the default value
             this.batchConfigurationAttributeRecordMapper
-                    .selectByExample()
-                    .build()
-                    .execute()
+                    .select(c -> c)
                     .stream()
                     // filter child attributes of tables. No default value for tables. Use templates for that
                     .filter(ConfigurationDAOBatchService::filterChildAttribute)
@@ -773,9 +745,7 @@ public class ConfigurationDAOBatchService {
 
         // get all attributes and map the names to id's
         final Map<String, ConfigurationAttribute> attributeMap = this.batchConfigurationAttributeRecordMapper
-                .selectByExample()
-                .build()
-                .execute()
+                .select(c -> c)
                 .stream()
                 .map(ConfigurationAttributeDAOImpl::toDomainModel)
                 .map(Result::get)
@@ -813,12 +783,9 @@ public class ConfigurationDAOBatchService {
 
             // Pre-select and map then query the map instead of the DB
             Map<Pair<Long, Integer>, ConfigurationValueRecord> values = this.batchConfigurationValueRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ConfigurationValueRecordDynamicSqlSupport.configurationId,
-                            isEqualTo(config.getId()))
-                    .build()
-                    .execute()
+                            isEqualTo(config.getId())))
                     .stream()
                     .collect(Collectors.toMap(
                             rec -> new Pair<>(rec.getConfigurationAttributeId(), rec.getListIndex()),
@@ -888,19 +855,15 @@ public class ConfigurationDAOBatchService {
             return Collections.emptyList();
         }
 
-        final Long configurationId = this.batchConfigurationRecordMapper.selectByExample()
-                .where(ConfigurationRecordDynamicSqlSupport.configurationNodeId, isEqualTo(configNode.templateId))
-                .and(ConfigurationRecordDynamicSqlSupport.followup, isEqualTo(BooleanUtils.toIntegerObject(true)))
-                .build()
-                .execute()
+        final Long configurationId = this.batchConfigurationRecordMapper
+                .select(c -> c.where(ConfigurationRecordDynamicSqlSupport.configurationNodeId, isEqualTo(configNode.templateId))
+                .and(ConfigurationRecordDynamicSqlSupport.followup, isEqualTo(BooleanUtils.toIntegerObject(true))))
                 .stream()
                 .collect(Utils.toSingleton())
                 .getId();
 
-        return this.batchConfigurationValueRecordMapper.selectByExample()
-                .where(ConfigurationValueRecordDynamicSqlSupport.configurationId, isEqualTo(configurationId))
-                .build()
-                .execute();
+        return this.batchConfigurationValueRecordMapper
+                .select(c -> c.where(ConfigurationValueRecordDynamicSqlSupport.configurationId, isEqualTo(configurationId)));
     }
 
 }

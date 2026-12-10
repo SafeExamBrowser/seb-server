@@ -76,10 +76,8 @@ public class ConfigurationAttributeDAOImpl implements ConfigurationAttributeDAO 
                 return Collections.emptyList();
             }
 
-            return this.configurationAttributeRecordMapper.selectByExample()
-                    .where(ConfigurationAttributeRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.configurationAttributeRecordMapper
+                    .select(c -> c.where(ConfigurationAttributeRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(ConfigurationAttributeDAOImpl::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -91,13 +89,10 @@ public class ConfigurationAttributeDAOImpl implements ConfigurationAttributeDAO 
     @Transactional(readOnly = true)
     public Result<Long> getAttributeIdByName(final String attributeName) {
         return Result.tryCatch(() -> this.configurationAttributeRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ConfigurationAttributeRecordDynamicSqlSupport.name,
-                        SqlBuilder.isEqualTo(attributeName))
-                .build()
-                .execute()
-                .get(0).getId());
+                        SqlBuilder.isEqualTo(attributeName)))
+                .getFirst().getId());
     }
 
     @Override
@@ -107,15 +102,12 @@ public class ConfigurationAttributeDAOImpl implements ConfigurationAttributeDAO 
             final Predicate<ConfigurationAttribute> predicate) {
 
         return Result.tryCatch(() -> this.configurationAttributeRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ConfigurationAttributeRecordDynamicSqlSupport.parentId,
                         SqlBuilder.isEqualToWhenPresent(filterMap.getConfigAttributeParentId()))
                 .and(
                         ConfigurationAttributeRecordDynamicSqlSupport.type,
-                        SqlBuilder.isEqualToWhenPresent(filterMap.getConfigAttributeType()))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualToWhenPresent(filterMap.getConfigAttributeType())))
                 .stream()
                 .map(ConfigurationAttributeDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -127,12 +119,9 @@ public class ConfigurationAttributeDAOImpl implements ConfigurationAttributeDAO 
     @Transactional(readOnly = true)
     public Result<Collection<ConfigurationAttribute>> allChildAttributes(final Long parentId) {
         return Result.tryCatch(() -> this.configurationAttributeRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ConfigurationAttributeRecordDynamicSqlSupport.parentId,
-                        SqlBuilder.isEqualTo(parentId))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualTo(parentId)))
                 .stream()
                 .map(ConfigurationAttributeDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -143,12 +132,9 @@ public class ConfigurationAttributeDAOImpl implements ConfigurationAttributeDAO 
     @Transactional(readOnly = true)
     public Result<Collection<ConfigurationAttribute>> getAllRootAttributes() {
         return Result.tryCatch(() -> this.configurationAttributeRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ConfigurationAttributeRecordDynamicSqlSupport.parentId,
-                        SqlBuilder.isNull())
-                .build()
-                .execute()
+                        SqlBuilder.isNull()))
                 .stream()
                 .map(ConfigurationAttributeDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -192,7 +178,10 @@ public class ConfigurationAttributeDAOImpl implements ConfigurationAttributeDAO 
                     data.defaultValue);
 
             this.configurationAttributeRecordMapper.updateByPrimaryKeySelective(newRecord);
-            return this.configurationAttributeRecordMapper.selectByPrimaryKey(data.id);
+            return this.configurationAttributeRecordMapper.selectByPrimaryKey(data.id)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.CONFIGURATION_ATTRIBUTE,
+                            String.valueOf(data.id)));
         })
                 .flatMap(ConfigurationAttributeDAOImpl::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -212,10 +201,8 @@ public class ConfigurationAttributeDAOImpl implements ConfigurationAttributeDAO 
 
             // if this is a complex attribute that has children, delete the children first
             final List<ConfigurationAttributeRecord> children =
-                    this.configurationAttributeRecordMapper.selectByExample()
-                            .where(ConfigurationAttributeRecordDynamicSqlSupport.parentId, isIn(ids))
-                            .build()
-                            .execute();
+                    this.configurationAttributeRecordMapper
+                            .select(c -> c.where(ConfigurationAttributeRecordDynamicSqlSupport.parentId, isIn(ids)));
 
             // recursive call for children and adding result to the overall result set
             if (children != null && !children.isEmpty()) {
@@ -226,26 +213,20 @@ public class ConfigurationAttributeDAOImpl implements ConfigurationAttributeDAO 
             }
 
             // delete all ConfigurationValue's that belongs to the ConfigurationAttributes to delete
-            this.configurationValueRecordMapper.deleteByExample()
-                    .where(
+            this.configurationValueRecordMapper
+                    .delete(c -> c.where(
                             ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId,
-                            SqlBuilder.isIn(ids))
-                    .build()
-                    .execute();
+                            SqlBuilder.isIn(ids)));
 
             // delete all Orientations that belongs to the ConfigurationAttributes to delete
-            this.orientationRecordMapper.deleteByExample()
-                    .where(
+            this.orientationRecordMapper
+                    .delete(c -> c.where(
                             OrientationRecordDynamicSqlSupport.configAttributeId,
-                            SqlBuilder.isIn(ids))
-                    .build()
-                    .execute();
+                            SqlBuilder.isIn(ids)));
 
             // then delete all requested ConfigurationAttributes
-            this.configurationAttributeRecordMapper.deleteByExample()
-                    .where(ConfigurationAttributeRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.configurationAttributeRecordMapper
+                    .delete(c -> c.where(ConfigurationAttributeRecordDynamicSqlSupport.id, isIn(ids)));
 
             result.addAll(ids.stream()
                     .map(id -> new EntityKey(id, EntityType.CONFIGURATION_ATTRIBUTE))
@@ -256,16 +237,11 @@ public class ConfigurationAttributeDAOImpl implements ConfigurationAttributeDAO 
     }
 
     Result<ConfigurationAttributeRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-            final ConfigurationAttributeRecord record = this.configurationAttributeRecordMapper
-                    .selectByPrimaryKey(id);
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.configurationAttributeRecordMapper
+                .selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         EntityType.CONFIGURATION_ATTRIBUTE,
-                        String.valueOf(id));
-            }
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     static Result<ConfigurationAttribute> toDomainModel(final ConfigurationAttributeRecord record) {

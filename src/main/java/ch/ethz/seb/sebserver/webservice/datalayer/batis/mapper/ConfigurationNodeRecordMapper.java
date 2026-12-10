@@ -1,220 +1,199 @@
 package ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper;
 
 import static ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ConfigurationNodeRecordDynamicSqlSupport.*;
-import static org.mybatis.dynamic.sql.SqlBuilder.*;
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
 
+import ch.ethz.seb.sebserver.webservice.datalayer.batis.MyBatis3SelectModelAdapter;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.ConfigurationNodeRecord;
-import java.util.List;
 import jakarta.annotation.Generated;
+import java.util.List;
+import java.util.Optional;
 import org.apache.ibatis.annotations.Arg;
 import org.apache.ibatis.annotations.ConstructorArgs;
-import org.apache.ibatis.annotations.DeleteProvider;
 import org.apache.ibatis.annotations.InsertProvider;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.ResultMap;
+import org.apache.ibatis.annotations.Results;
 import org.apache.ibatis.annotations.SelectKey;
 import org.apache.ibatis.annotations.SelectProvider;
-import org.apache.ibatis.annotations.UpdateProvider;
 import org.apache.ibatis.type.JdbcType;
-import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.delete.DeleteDSL;
-import org.mybatis.dynamic.sql.delete.MyBatis3DeleteModelAdapter;
-import org.mybatis.dynamic.sql.delete.render.DeleteStatementProvider;
+import org.mybatis.dynamic.sql.BasicColumn;
+import org.mybatis.dynamic.sql.dsl.CountDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.DeleteDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.SelectDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.UpdateDSL;
+import org.mybatis.dynamic.sql.dsl.UpdateDSLCompleter;
 import org.mybatis.dynamic.sql.insert.render.InsertStatementProvider;
-import org.mybatis.dynamic.sql.render.RenderingStrategy;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
-import org.mybatis.dynamic.sql.update.MyBatis3UpdateModelAdapter;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
-import org.mybatis.dynamic.sql.update.render.UpdateStatementProvider;
 import org.mybatis.dynamic.sql.util.SqlProviderAdapter;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonCountMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonDeleteMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonUpdateMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.MyBatis3Utils;
 
 @Mapper
-public interface ConfigurationNodeRecordMapper {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    long count(SelectStatementProvider selectStatement);
+public interface ConfigurationNodeRecordMapper extends CommonCountMapper, CommonDeleteMapper, CommonUpdateMapper {
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8010093+01:00", comments="Source Table: configuration_node")
+    BasicColumn[] selectList = BasicColumn.columnList(id, institutionId, templateId, owner, name, description, type, status, lastUpdateTime, lastUpdateUser);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    @DeleteProvider(type=SqlProviderAdapter.class, method="delete")
-    int delete(DeleteStatementProvider deleteStatement);
-
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8010093+01:00", comments="Source Table: configuration_node")
     @InsertProvider(type=SqlProviderAdapter.class, method="insert")
-    @SelectKey(statement="SELECT LAST_INSERT_ID()", keyProperty="record.id", before=false, resultType=Long.class)
+    @SelectKey(statement="SELECT LAST_INSERT_ID()", keyProperty="row.id", before=false, resultType=Long.class)
     int insert(InsertStatementProvider<ConfigurationNodeRecord> insertStatement);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8010093+01:00", comments="Source Table: configuration_node")
     @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    @ConstructorArgs({
-        @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true),
-        @Arg(column="institution_id", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="template_id", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="owner", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="name", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="description", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="type", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="status", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="last_update_time", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="last_update_user", javaType=String.class, jdbcType=JdbcType.VARCHAR)
-    })
-    ConfigurationNodeRecord selectOne(SelectStatementProvider selectStatement);
-
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    @ConstructorArgs({
-        @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true),
-        @Arg(column="institution_id", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="template_id", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="owner", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="name", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="description", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="type", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="status", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="last_update_time", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="last_update_user", javaType=String.class, jdbcType=JdbcType.VARCHAR)
-    })
+    @Results(id="ConfigurationNodeRecordResult")
+    @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true)
+    @Arg(column="institution_id", javaType=Long.class, jdbcType=JdbcType.BIGINT)
+    @Arg(column="template_id", javaType=Long.class, jdbcType=JdbcType.BIGINT)
+    @Arg(column="owner", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="name", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="description", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="type", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="status", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="last_update_time", javaType=Long.class, jdbcType=JdbcType.BIGINT)
+    @Arg(column="last_update_user", javaType=String.class, jdbcType=JdbcType.VARCHAR)
     List<ConfigurationNodeRecord> selectMany(SelectStatementProvider selectStatement);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    @UpdateProvider(type=SqlProviderAdapter.class, method="update")
-    int update(UpdateStatementProvider updateStatement);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8010093+01:00", comments="Source Table: configuration_node")
+    @SelectProvider(type=SqlProviderAdapter.class, method="select")
+    @ResultMap("ConfigurationNodeRecordResult")
+    Optional<ConfigurationNodeRecord> selectOne(SelectStatementProvider selectStatement);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<Long>> countByExample() {
-        return SelectDSL.selectWithMapper(this::count, SqlBuilder.count())
-                .from(configurationNodeRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8010093+01:00", comments="Source Table: configuration_node")
+    default long count(CountDSLCompleter completer) {
+        return MyBatis3Utils.countFrom(this::count, configurationNodeRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    default DeleteDSL<MyBatis3DeleteModelAdapter<Integer>> deleteByExample() {
-        return DeleteDSL.deleteFromWithMapper(this::delete, configurationNodeRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8010093+01:00", comments="Source Table: configuration_node")
+    default int delete(DeleteDSLCompleter completer) {
+        return MyBatis3Utils.deleteFrom(this::delete, configurationNodeRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8010093+01:00", comments="Source Table: configuration_node")
     default int deleteByPrimaryKey(Long id_) {
-        return DeleteDSL.deleteFromWithMapper(this::delete, configurationNodeRecord)
-                .where(id, isEqualTo(id_))
-                .build()
-                .execute();
+        return delete(c -> 
+            c.where(id, isEqualTo(id_))
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    default int insert(ConfigurationNodeRecord record) {
-        return insert(SqlBuilder.insert(record)
-                .into(configurationNodeRecord)
-                .map(institutionId).toProperty("institutionId")
-                .map(templateId).toProperty("templateId")
-                .map(owner).toProperty("owner")
-                .map(name).toProperty("name")
-                .map(description).toProperty("description")
-                .map(type).toProperty("type")
-                .map(status).toProperty("status")
-                .map(lastUpdateTime).toProperty("lastUpdateTime")
-                .map(lastUpdateUser).toProperty("lastUpdateUser")
-                .build()
-                .render(RenderingStrategy.MYBATIS3));
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8010093+01:00", comments="Source Table: configuration_node")
+    default int insert(ConfigurationNodeRecord row) {
+        return MyBatis3Utils.insert(this::insert, row, configurationNodeRecord, c ->
+            c.withMappedColumn(institutionId)
+            .withMappedColumn(templateId)
+            .withMappedColumn(owner)
+            .withMappedColumn(name)
+            .withMappedColumn(description)
+            .withMappedColumn(type)
+            .withMappedColumn(status)
+            .withMappedColumn(lastUpdateTime)
+            .withMappedColumn(lastUpdateUser)
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    default int insertSelective(ConfigurationNodeRecord record) {
-        return insert(SqlBuilder.insert(record)
-                .into(configurationNodeRecord)
-                .map(institutionId).toPropertyWhenPresent("institutionId", record::getInstitutionId)
-                .map(templateId).toPropertyWhenPresent("templateId", record::getTemplateId)
-                .map(owner).toPropertyWhenPresent("owner", record::getOwner)
-                .map(name).toPropertyWhenPresent("name", record::getName)
-                .map(description).toPropertyWhenPresent("description", record::getDescription)
-                .map(type).toPropertyWhenPresent("type", record::getType)
-                .map(status).toPropertyWhenPresent("status", record::getStatus)
-                .map(lastUpdateTime).toPropertyWhenPresent("lastUpdateTime", record::getLastUpdateTime)
-                .map(lastUpdateUser).toPropertyWhenPresent("lastUpdateUser", record::getLastUpdateUser)
-                .build()
-                .render(RenderingStrategy.MYBATIS3));
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8010093+01:00", comments="Source Table: configuration_node")
+    default int insertSelective(ConfigurationNodeRecord row) {
+        return MyBatis3Utils.insert(this::insert, row, configurationNodeRecord, c ->
+            c.withMappedColumnWhenPresent(institutionId, row::getInstitutionId)
+            .withMappedColumnWhenPresent(templateId, row::getTemplateId)
+            .withMappedColumnWhenPresent(owner, row::getOwner)
+            .withMappedColumnWhenPresent(name, row::getName)
+            .withMappedColumnWhenPresent(description, row::getDescription)
+            .withMappedColumnWhenPresent(type, row::getType)
+            .withMappedColumnWhenPresent(status, row::getStatus)
+            .withMappedColumnWhenPresent(lastUpdateTime, row::getLastUpdateTime)
+            .withMappedColumnWhenPresent(lastUpdateUser, row::getLastUpdateUser)
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<ConfigurationNodeRecord>>> selectByExample() {
-        return SelectDSL.selectWithMapper(this::selectMany, id, institutionId, templateId, owner, name, description, type, status, lastUpdateTime, lastUpdateUser)
-                .from(configurationNodeRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8010093+01:00", comments="Source Table: configuration_node")
+    default Optional<ConfigurationNodeRecord> selectOne(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectOne(this::selectOne, selectList, configurationNodeRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<ConfigurationNodeRecord>>> selectDistinctByExample() {
-        return SelectDSL.selectDistinctWithMapper(this::selectMany, id, institutionId, templateId, owner, name, description, type, status, lastUpdateTime, lastUpdateUser)
-                .from(configurationNodeRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8020096+01:00", comments="Source Table: configuration_node")
+    default List<ConfigurationNodeRecord> select(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectList(this::selectMany, selectList, configurationNodeRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    default ConfigurationNodeRecord selectByPrimaryKey(Long id_) {
-        return SelectDSL.selectWithMapper(this::selectOne, id, institutionId, templateId, owner, name, description, type, status, lastUpdateTime, lastUpdateUser)
-                .from(configurationNodeRecord)
-                .where(id, isEqualTo(id_))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8020096+01:00", comments="Source Table: configuration_node")
+    default List<ConfigurationNodeRecord> selectDistinct(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectDistinct(this::selectMany, selectList, configurationNodeRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    default UpdateDSL<MyBatis3UpdateModelAdapter<Integer>> updateByExample(ConfigurationNodeRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, configurationNodeRecord)
-                .set(institutionId).equalTo(record::getInstitutionId)
-                .set(templateId).equalTo(record::getTemplateId)
-                .set(owner).equalTo(record::getOwner)
-                .set(name).equalTo(record::getName)
-                .set(description).equalTo(record::getDescription)
-                .set(type).equalTo(record::getType)
-                .set(status).equalTo(record::getStatus)
-                .set(lastUpdateTime).equalTo(record::getLastUpdateTime)
-                .set(lastUpdateUser).equalTo(record::getLastUpdateUser);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8020096+01:00", comments="Source Table: configuration_node")
+    default Optional<ConfigurationNodeRecord> selectByPrimaryKey(Long id_) {
+        return selectOne(c ->
+            c.where(id, isEqualTo(id_))
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    default UpdateDSL<MyBatis3UpdateModelAdapter<Integer>> updateByExampleSelective(ConfigurationNodeRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, configurationNodeRecord)
-                .set(institutionId).equalToWhenPresent(record::getInstitutionId)
-                .set(templateId).equalToWhenPresent(record::getTemplateId)
-                .set(owner).equalToWhenPresent(record::getOwner)
-                .set(name).equalToWhenPresent(record::getName)
-                .set(description).equalToWhenPresent(record::getDescription)
-                .set(type).equalToWhenPresent(record::getType)
-                .set(status).equalToWhenPresent(record::getStatus)
-                .set(lastUpdateTime).equalToWhenPresent(record::getLastUpdateTime)
-                .set(lastUpdateUser).equalToWhenPresent(record::getLastUpdateUser);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8020096+01:00", comments="Source Table: configuration_node")
+    default int update(UpdateDSLCompleter completer) {
+        return MyBatis3Utils.update(this::update, configurationNodeRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    default int updateByPrimaryKey(ConfigurationNodeRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, configurationNodeRecord)
-                .set(institutionId).equalTo(record::getInstitutionId)
-                .set(templateId).equalTo(record::getTemplateId)
-                .set(owner).equalTo(record::getOwner)
-                .set(name).equalTo(record::getName)
-                .set(description).equalTo(record::getDescription)
-                .set(type).equalTo(record::getType)
-                .set(status).equalTo(record::getStatus)
-                .set(lastUpdateTime).equalTo(record::getLastUpdateTime)
-                .set(lastUpdateUser).equalTo(record::getLastUpdateUser)
-                .where(id, isEqualTo(record::getId))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8020096+01:00", comments="Source Table: configuration_node")
+    static UpdateDSL updateAllColumns(ConfigurationNodeRecord row, UpdateDSL dsl) {
+        return dsl.set(id).equalTo(row::getId)
+                .set(institutionId).equalTo(row::getInstitutionId)
+                .set(templateId).equalTo(row::getTemplateId)
+                .set(owner).equalTo(row::getOwner)
+                .set(name).equalTo(row::getName)
+                .set(description).equalTo(row::getDescription)
+                .set(type).equalTo(row::getType)
+                .set(status).equalTo(row::getStatus)
+                .set(lastUpdateTime).equalTo(row::getLastUpdateTime)
+                .set(lastUpdateUser).equalTo(row::getLastUpdateUser);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.046+02:00", comments="Source Table: configuration_node")
-    default int updateByPrimaryKeySelective(ConfigurationNodeRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, configurationNodeRecord)
-                .set(institutionId).equalToWhenPresent(record::getInstitutionId)
-                .set(templateId).equalToWhenPresent(record::getTemplateId)
-                .set(owner).equalToWhenPresent(record::getOwner)
-                .set(name).equalToWhenPresent(record::getName)
-                .set(description).equalToWhenPresent(record::getDescription)
-                .set(type).equalToWhenPresent(record::getType)
-                .set(status).equalToWhenPresent(record::getStatus)
-                .set(lastUpdateTime).equalToWhenPresent(record::getLastUpdateTime)
-                .set(lastUpdateUser).equalToWhenPresent(record::getLastUpdateUser)
-                .where(id, isEqualTo(record::getId))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8020096+01:00", comments="Source Table: configuration_node")
+    static UpdateDSL updateSelectiveColumns(ConfigurationNodeRecord row, UpdateDSL dsl) {
+        return dsl.set(id).equalToWhenPresent(row::getId)
+                .set(institutionId).equalToWhenPresent(row::getInstitutionId)
+                .set(templateId).equalToWhenPresent(row::getTemplateId)
+                .set(owner).equalToWhenPresent(row::getOwner)
+                .set(name).equalToWhenPresent(row::getName)
+                .set(description).equalToWhenPresent(row::getDescription)
+                .set(type).equalToWhenPresent(row::getType)
+                .set(status).equalToWhenPresent(row::getStatus)
+                .set(lastUpdateTime).equalToWhenPresent(row::getLastUpdateTime)
+                .set(lastUpdateUser).equalToWhenPresent(row::getLastUpdateUser);
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8020096+01:00", comments="Source Table: configuration_node")
+    default int updateByPrimaryKey(ConfigurationNodeRecord row) {
+        return update(c ->
+            c.set(institutionId).equalTo(row::getInstitutionId)
+            .set(templateId).equalTo(row::getTemplateId)
+            .set(owner).equalTo(row::getOwner)
+            .set(name).equalTo(row::getName)
+            .set(description).equalTo(row::getDescription)
+            .set(type).equalTo(row::getType)
+            .set(status).equalTo(row::getStatus)
+            .set(lastUpdateTime).equalTo(row::getLastUpdateTime)
+            .set(lastUpdateUser).equalTo(row::getLastUpdateUser)
+            .where(id, isEqualTo(row::getId))
+        );
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8020096+01:00", comments="Source Table: configuration_node")
+    default int updateByPrimaryKeySelective(ConfigurationNodeRecord row) {
+        return update(c ->
+            c.set(institutionId).equalToWhenPresent(row::getInstitutionId)
+            .set(templateId).equalToWhenPresent(row::getTemplateId)
+            .set(owner).equalToWhenPresent(row::getOwner)
+            .set(name).equalToWhenPresent(row::getName)
+            .set(description).equalToWhenPresent(row::getDescription)
+            .set(type).equalToWhenPresent(row::getType)
+            .set(status).equalToWhenPresent(row::getStatus)
+            .set(lastUpdateTime).equalToWhenPresent(row::getLastUpdateTime)
+            .set(lastUpdateUser).equalToWhenPresent(row::getLastUpdateUser)
+            .where(id, isEqualTo(row::getId))
+        );
     }
 
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator",comments="Source Table: exam")
@@ -222,8 +201,8 @@ public interface ConfigurationNodeRecordMapper {
     @ConstructorArgs({@Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true)})
     List<Long> selectIds(SelectStatementProvider select);
 
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<Long>>> selectIdsByExample() {
-        return SelectDSL.selectDistinctWithMapper(this::selectIds, id)
+    default org.mybatis.dynamic.sql.select.QueryExpressionDSL<MyBatis3SelectModelAdapter<List<Long>>> selectIdsByExample() {
+        return SelectDSL.selectDistinct(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectIds), id)
                         .from(configurationNodeRecord);
     }
 }

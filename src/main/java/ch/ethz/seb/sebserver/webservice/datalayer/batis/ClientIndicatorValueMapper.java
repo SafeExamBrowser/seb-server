@@ -12,7 +12,6 @@ import static ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ClientIndi
 import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
 
 import java.util.Collection;
-import java.util.stream.Collectors;
 
 import org.apache.ibatis.annotations.Arg;
 import org.apache.ibatis.annotations.ConstructorArgs;
@@ -22,7 +21,7 @@ import org.apache.ibatis.annotations.SelectProvider;
 import org.apache.ibatis.annotations.Update;
 import org.apache.ibatis.annotations.UpdateProvider;
 import org.apache.ibatis.type.JdbcType;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
+import org.mybatis.dynamic.sql.render.RenderingStrategies;
 import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
@@ -60,8 +59,7 @@ public interface ClientIndicatorValueMapper {
     Collection<ClientIndicatorValueRecord> selectMany(SelectStatementProvider select);
 
     default Long selectValueByPrimaryKey(final Long id_) {
-        return SelectDSL.selectWithMapper(
-                this::selectPingTime,
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectPingTime),
                 value.as("value"))
                 .from(clientIndicatorRecord)
                 .where(id, isEqualTo(id_))
@@ -70,8 +68,7 @@ public interface ClientIndicatorValueMapper {
     }
 
     default Long indicatorRecordIdByConnectionIdLimit(final Long connectionId, final IndicatorType indicatorType) {
-        return SelectDSL.selectDistinctWithMapper(
-                        this::selectMany,
+        return SelectDSL.selectDistinct(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectMany),
                         id.as("id"))
                 .from(clientIndicatorRecord)
                 .where(clientConnectionId, isEqualTo(connectionId))
@@ -86,8 +83,7 @@ public interface ClientIndicatorValueMapper {
     }
 
     default Long indicatorRecordIdByConnectionId(final Long connectionId, final IndicatorType indicatorType) {
-        return SelectDSL.selectDistinctWithMapper(
-                        this::selectPK,
+        return SelectDSL.selectDistinct(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectPK),
                         id.as("id"))
                 .from(clientIndicatorRecord)
                 .where(clientConnectionId, isEqualTo(connectionId))
@@ -98,8 +94,7 @@ public interface ClientIndicatorValueMapper {
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<Collection<ClientIndicatorValueRecord>>> selectByExample() {
 
-        return SelectDSL.selectWithMapper(
-                this::selectMany,
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectMany),
                 id.as("id"),
                 value.as("value"))
                 .from(ClientIndicatorRecordDynamicSqlSupport.clientIndicatorRecord);
@@ -112,25 +107,13 @@ public interface ClientIndicatorValueMapper {
     int decrementIndicatorValue(final Long pk);
 
     default int updateIndicatorValue(final Long pk, final Long v) {
-        return UpdateDSL.updateWithMapper(this::update, clientIndicatorRecord)
-                .set(value).equalTo(v)
+        return update(UpdateDSL.update(clientIndicatorRecord)
+                .set(value).equalToOrNull(v)
                 .where(id, isEqualTo(pk))
                 .build()
-                .execute();
+                .render(RenderingStrategies.MYBATIS3));
     }
 
-    final class ClientIndicatorValueRecord {
-
-        public final Long id;
-        public final Long indicatorValue;
-
-        public ClientIndicatorValueRecord(
-                final Long id,
-                final Long value) {
-
-            this.id = id;
-            this.indicatorValue = value;
-        }
-    }
+    record ClientIndicatorValueRecord(Long id, Long indicatorValue) {}
 
 }

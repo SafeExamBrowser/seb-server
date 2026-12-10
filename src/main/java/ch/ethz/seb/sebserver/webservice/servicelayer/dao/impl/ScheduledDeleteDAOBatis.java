@@ -24,9 +24,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import io.swagger.v3.core.util.Constants;
 import org.apache.commons.lang3.StringUtils;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
+import org.mybatis.dynamic.sql.dsl.SelectDSL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -81,10 +79,7 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
             }
 
             return this.scheduledDeleteRecordMapper
-                    .selectByExample()
-                    .where(ScheduledDeleteRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+                    .select(c -> c.where(ScheduledDeleteRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(r -> this.toDomainModel(r, false))
                     .collect(Collectors.toList());
@@ -97,9 +92,8 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
             final FilterMap filterMap,
             final Predicate<ScheduledDelete> predicate) {
 
-        return Result.tryCatch(() -> {
-            QueryExpressionDSL<MyBatis3SelectModelAdapter<List<ScheduledDeleteRecord>>>.QueryExpressionWhereBuilder query = this.scheduledDeleteRecordMapper
-                    .selectByExample()
+        return Result.tryCatch(() -> this.scheduledDeleteRecordMapper.select(c -> {
+            SelectDSL.QueryExpressionWhereBuilder query = c
                     .where(
                             ScheduledDeleteRecordDynamicSqlSupport.institutionId,
                             SqlBuilder.isEqualToWhenPresent(filterMap.getInstitutionId()));
@@ -113,19 +107,17 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
 
                 query = query.and(
                         ScheduledDeleteRecordDynamicSqlSupport.state,
-                        SqlBuilder.isIn(states));
+                        SqlBuilder.isInWhenPresent(states));
             }
 
             return query
                     .and(
                             ScheduledDeleteRecordDynamicSqlSupport.deleteDueTime,
-                            SqlBuilder.isLessThanOrEqualToWhenPresent(filterMap.getLong(Domain.SCHEDULED_DELETE.ATTR_DELETE_DUE_TIME)))
-                    .build()
-                    .execute()
-                    .stream()
-                    .map(r -> this.toDomainModel(r, false))
-                    .collect(Collectors.toList());
-        });
+                            SqlBuilder.isLessThanOrEqualToWhenPresent(filterMap.getLong(Domain.SCHEDULED_DELETE.ATTR_DELETE_DUE_TIME)));
+        })
+                .stream()
+                .map(r -> this.toDomainModel(r, false))
+                .collect(Collectors.toList()));
     }
 
     @Override
@@ -133,14 +125,11 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
     public Result<Nullable<ScheduledDelete>> getPendingScheduledDelete() {
         return Result.tryCatch(() -> {
             List<ScheduledDelete> allPending = this.scheduledDeleteRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ScheduledDeleteRecordDynamicSqlSupport.state,
                             isIn(
                                     ScheduledDelete.State.PENDING.name(),
-                                    ScheduledDelete.State.SPS_RUNNING.name()))
-                    .build()
-                    .execute()
+                                    ScheduledDelete.State.SPS_RUNNING.name())))
                     .stream()
                     .map(r -> this.toDomainModel(r, true))
                     .toList();
@@ -180,50 +169,25 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
             // add collected infos
             Collection<ScheduledDeleteInfo> infos = data.info();
             if (infos != null) {
-                infos.forEach( info -> {
-                        this.scheduledDeleteInfoRecordMapper.insert(new ScheduledDeleteInfoRecord(
-                                null,
-                                scheduledDeleteRecord.getId(),
-                                info.state() != null ? info.state().name() : ScheduledDeleteInfo.State.PENDING.name(),
-                                info.examUUID(),
-                                putDeletionInfo(info),
-                                info.errorInfo()
-                        ));
-                });
+                infos.forEach( info -> this.scheduledDeleteInfoRecordMapper.insert(new ScheduledDeleteInfoRecord(
+                        null,
+                        scheduledDeleteRecord.getId(),
+                        info.state() != null ? info.state().name() : ScheduledDeleteInfo.State.PENDING.name(),
+                        info.examUUID(),
+                        putDeletionInfo(info),
+                        info.errorInfo()
+                )));
             }
 
-            return scheduledDeleteRecordMapper.selectByPrimaryKey(scheduledDeleteRecord.getId());
+            return scheduledDeleteRecordMapper.selectByPrimaryKey(scheduledDeleteRecord.getId())
+                    .orElseThrow(() -> new NoResourceFoundException(
+                            EntityType.SCHEDULED_DELETE,
+                            String.valueOf(scheduledDeleteRecord.getId())));
 
         })
                 .map(r -> this.toDomainModel(r, true))
                 .onError(TransactionHandler::rollback);
     }
-
-//    @Override
-//    @Transactional
-//    public Result<ScheduledDelete> addInfo(
-//            final Long scheduledDeleteId,
-//            final Collection<ScheduledDeleteInfo> info) {
-//
-//        return Result.tryCatch(() -> {
-//            if (info != null && !info.isEmpty()) {
-//                info.forEach(infoData ->  {
-//                    this.scheduledDeleteInfoRecordMapper.insert(new ScheduledDeleteInfoRecord(
-//                            null,
-//                            scheduledDeleteId,
-//                            ScheduledDeleteInfo.State.PENDING.toString(),
-//                            putDeletionInfo(infoData),
-//                            infoData.examUUID(),
-//                            null
-//                    ));
-//                });
-//            }
-//
-//            return scheduledDeleteRecordMapper.selectByPrimaryKey(scheduledDeleteId);
-//        })
-//                .map(r -> this.toDomainModel(r, true))
-//                .onError(TransactionHandler::rollback);
-//    }
 
     @Override
     @Transactional
@@ -237,12 +201,10 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
         try {
 
             final long now = Utils.getMillisecondsNow();
-            UpdateDSL.updateWithMapper(this.scheduledDeleteRecordMapper::update, ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord)
+            this.scheduledDeleteRecordMapper.update(c -> c
                     .set(ScheduledDeleteRecordDynamicSqlSupport.startTime).equalTo(now)
                     .set(ScheduledDeleteRecordDynamicSqlSupport.state).equalTo(ScheduledDelete.State.RUNNING.name())
-                    .where(ScheduledDeleteRecordDynamicSqlSupport.id, isEqualTo(deleteId))
-                    .build()
-                    .execute();
+                    .where(ScheduledDeleteRecordDynamicSqlSupport.id, isEqualTo(deleteId)));
 
             return true;
         } catch (Exception e) {
@@ -257,12 +219,10 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
         try {
 
             final long now = Utils.getMillisecondsNow();
-            UpdateDSL.updateWithMapper(this.scheduledDeleteRecordMapper::update, ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord)
+            this.scheduledDeleteRecordMapper.update(c -> c
                     .set(ScheduledDeleteRecordDynamicSqlSupport.endTime).equalTo(now)
                     .set(ScheduledDeleteRecordDynamicSqlSupport.state).equalTo(ScheduledDelete.State.FINISHED.name())
-                    .where(ScheduledDeleteRecordDynamicSqlSupport.id, isEqualTo(deleteId))
-                    .build()
-                    .execute();
+                    .where(ScheduledDeleteRecordDynamicSqlSupport.id, isEqualTo(deleteId)));
 
             return true;
         } catch (Exception e) {
@@ -277,12 +237,10 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
         try {
 
             final long now = Utils.getMillisecondsNow();
-            UpdateDSL.updateWithMapper(this.scheduledDeleteRecordMapper::update, ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord)
+            this.scheduledDeleteRecordMapper.update(c -> c
                     .set(ScheduledDeleteRecordDynamicSqlSupport.endTime).equalTo(now)
                     .set(ScheduledDeleteRecordDynamicSqlSupport.state).equalTo(state.name())
-                    .where(ScheduledDeleteRecordDynamicSqlSupport.id, isEqualTo(deleteId))
-                    .build()
-                    .execute();
+                    .where(ScheduledDeleteRecordDynamicSqlSupport.id, isEqualTo(deleteId)));
 
             return true;
         } catch (Exception e) {
@@ -296,11 +254,9 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
     public boolean startSingleDeletion(final Long infoId) {
         try {
 
-            UpdateDSL.updateWithMapper(this.scheduledDeleteInfoRecordMapper::update, ScheduledDeleteInfoRecordDynamicSqlSupport.scheduledDeleteInfoRecord)
+            this.scheduledDeleteInfoRecordMapper.update(c -> c
                     .set(ScheduledDeleteInfoRecordDynamicSqlSupport.state).equalTo(ScheduledDeleteInfo.State.RUNNING.name())
-                    .where(ScheduledDeleteInfoRecordDynamicSqlSupport.id, isEqualTo(infoId))
-                    .build()
-                    .execute();
+                    .where(ScheduledDeleteInfoRecordDynamicSqlSupport.id, isEqualTo(infoId)));
 
             return true;
         } catch (Exception e) {
@@ -316,15 +272,13 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
 
             final String error = Utils.truncateText(errorInfo, 4000);
 
-            UpdateDSL.updateWithMapper(this.scheduledDeleteInfoRecordMapper::update, ScheduledDeleteInfoRecordDynamicSqlSupport.scheduledDeleteInfoRecord)
+            this.scheduledDeleteInfoRecordMapper.update(c -> c
                     .set(ScheduledDeleteInfoRecordDynamicSqlSupport.state).equalTo(
                             StringUtils.isBlank(error)
                                 ? ScheduledDeleteInfo.State.DELETED.name()
                                 : ScheduledDeleteInfo.State.ERROR.name())
                     .set(ScheduledDeleteInfoRecordDynamicSqlSupport.errorInfo).equalToWhenPresent(error)
-                    .where(ScheduledDeleteInfoRecordDynamicSqlSupport.id, isEqualTo(infoId))
-                    .build()
-                    .execute();
+                    .where(ScheduledDeleteInfoRecordDynamicSqlSupport.id, isEqualTo(infoId)));
 
             return true;
         } catch (Exception e) {
@@ -343,24 +297,13 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
 
 
     private Result<ScheduledDeleteRecord> recordByPK(final Long pk) {
-        return Result.tryCatch(() -> {
-
-            final ScheduledDeleteRecord selectByPrimaryKey = this.scheduledDeleteRecordMapper.selectByPrimaryKey(pk);
-
-            if (selectByPrimaryKey == null) {
-                throw new NoResourceFoundException(EntityType.SCHEDULED_DELETE, String.valueOf(pk));
-            }
-
-            return selectByPrimaryKey;
-        });
+        return Result.tryCatch(() -> this.scheduledDeleteRecordMapper.selectByPrimaryKey(pk)
+                .orElseThrow(() -> new NoResourceFoundException(EntityType.SCHEDULED_DELETE, String.valueOf(pk))));
     }
 
     private Result<Collection<ScheduledDeleteInfoRecord>> infoByPK(final Long pk) {
         return Result.tryCatch(() -> this.scheduledDeleteInfoRecordMapper
-                .selectByExample()
-                .where(ScheduledDeleteInfoRecordDynamicSqlSupport.scheduledDeleteId, SqlBuilder.isEqualTo(pk))
-                .build()
-                .execute());
+                .select(c -> c.where(ScheduledDeleteInfoRecordDynamicSqlSupport.scheduledDeleteId, SqlBuilder.isEqualTo(pk))));
     }
 
     private ScheduledDelete toDomainModel(final ScheduledDeleteRecord rec, final boolean withInfo) {
@@ -404,17 +347,11 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
 
         // first delete all infos
         this.scheduledDeleteInfoRecordMapper
-                .deleteByExample()
-                .where(ScheduledDeleteInfoRecordDynamicSqlSupport.scheduledDeleteId, isIn(ids))
-                .build()
-                .execute();
+                .delete(c -> c.where(ScheduledDeleteInfoRecordDynamicSqlSupport.scheduledDeleteId, isIn(ids)));
 
         // then delete the nodes
         this.scheduledDeleteRecordMapper
-                .deleteByExample()
-                .where(ScheduledDeleteRecordDynamicSqlSupport.id, isIn(ids))
-                .build()
-                .execute();
+                .delete(c -> c.where(ScheduledDeleteRecordDynamicSqlSupport.id, isIn(ids)));
 
         return ids.stream()
                 .map(pk -> new EntityKey(pk, EntityType.SCHEDULED_DELETE))

@@ -16,7 +16,6 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.ResultType;
 import org.apache.ibatis.annotations.SelectProvider;
 import org.apache.ibatis.type.JdbcType;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
 import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
@@ -38,8 +37,7 @@ public interface ClientConnectionTokenMapper {
     Collection<ClientConnectionTokenRecord> selectMany(SelectStatementProvider select);
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<Collection<ClientConnectionTokenRecord>>> selectByExample() {
-        return SelectDSL.selectWithMapper(
-                this::selectMany,
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectMany),
 
                 ClientConnectionRecordDynamicSqlSupport.connectionToken.as("connection_token"),
                 ClientConnectionRecordDynamicSqlSupport.updateTime.as("update_time"))
@@ -47,13 +45,6 @@ public interface ClientConnectionTokenMapper {
                 .from(ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord);
     }
 
-    final class ClientConnectionTokenRecord {
-
-        public final String connection_token;
-
-        public ClientConnectionTokenRecord(final String connection_token) {
-            this.connection_token = connection_token;
-        }
-    }
+    record ClientConnectionTokenRecord(String connection_token) {}
 
 }

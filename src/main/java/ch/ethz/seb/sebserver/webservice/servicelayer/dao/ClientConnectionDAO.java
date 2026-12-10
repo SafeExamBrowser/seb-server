@@ -11,15 +11,10 @@ package ch.ethz.seb.sebserver.webservice.servicelayer.dao;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 
 import ch.ethz.seb.sebserver.gbl.model.session.ScreenProctoringGroup;
-import ch.ethz.seb.sebserver.gbl.model.session.SessionDeletionInfo;
-import ch.ethz.seb.sebserver.gbl.model.session.SessionDeletionReport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 
 import ch.ethz.seb.sebserver.gbl.model.EntityKey;
 import ch.ethz.seb.sebserver.gbl.model.exam.Exam;
@@ -27,7 +22,6 @@ import ch.ethz.seb.sebserver.gbl.model.session.ClientConnection;
 import ch.ethz.seb.sebserver.gbl.util.Result;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.ClientConnectionRecord;
 import ch.ethz.seb.sebserver.webservice.servicelayer.bulkaction.BulkActionSupportDAO;
-import ch.ethz.seb.sebserver.webservice.servicelayer.session.impl.ExamSessionCacheService;
 
 public interface ClientConnectionDAO extends
         EntityDAO<ClientConnection, ClientConnection>,
@@ -47,20 +41,9 @@ public interface ClientConnectionDAO extends
      * @param examId The exam identifier
      * @return list of all connection tokens of all connections (no matter what state)
      *         of an exam */
-    @Cacheable(
-            cacheNames = CONNECTION_TOKENS_CACHE,
-            key = "#examId",
-            unless = "#result.hasError()")
     Result<Collection<String>> getConnectionTokens(Long examId);
 
-    @CacheEvict(
-            cacheNames = CONNECTION_TOKENS_CACHE,
-            key = "#examId")
-    default void evictConnectionTokenCache(final Long examId) {
-        if (log.isTraceEnabled()) {
-            log.debug("Evict SEB connection tokens for exam: {}", examId);
-        }
-    }
+    void evictConnectionTokenCache(final Long examId);
 
     /** Get a list of all connection tokens of all connections of an exam
      * that are in state <code>ConnectionStatus.ACTIVE</code>
@@ -86,50 +69,6 @@ public interface ClientConnectionDAO extends
      * @return Result refer to all inactive connection tokens from the given set */
     Result<Collection<String>> getInactiveConnectionTokens(Set<String> connectionTokens);
 
-    /** Get a collection of all client connections records that needs a proctoring room update
-     * and that are in the status ACTIVE.
-     * This also flags the involved connections for no update needed within the
-     * same transaction. So if something will go wrong in the update process
-     * the affected client connection(s) must be marked for need update again.
-     *
-     * @return Result refer to a collection of all ClientConnection records for update or to an error when happened */
-    Result<Collection<ClientConnectionRecord>> getAllForProctoringUpdateActive();
-
-    /** Get a collection of all client connections records that needs a room update
-     * and that are NOT in the status ACTIVE.
-     * This also flags the involved connections for no update needed within the
-     * same transaction. So if something will go wrong in the update process
-     * the affected client connection(s) must be marked for need update again.
-     *
-     * @return Result refer to a collection of all ClientConnection records for update or to an error when happened */
-    Result<Collection<ClientConnectionRecord>> getAllForProctoringUpdateInactive();
-
-    /** Get all ClientConnection that are assigned to a defined proctoring collecting room.
-     *
-     * @param roomId The proctoring room identifier
-     * @return Result refer to a collection of all ClientConnection of the room or to an error if happened */
-    Result<Collection<ClientConnection>> getRoomConnections(final Long roomId);
-
-    /** Get all ClientConnections that are assigned to a proctoring room by a given room name and exam
-     *
-     * @param examId The exam identifier
-     * @param roomName the room name
-     * @return Result refer to a collection of all ClientConnection of the room or to an error if happened */
-    Result<Collection<ClientConnection>> getCollectingRoomConnections(final Long examId, final String roomName);
-
-    @CacheEvict(
-            cacheNames = ExamSessionCacheService.CACHE_NAME_ACTIVE_CLIENT_CONNECTION,
-            key = "#connectionToken")
-    Result<Void> assignToProctoringRoom(Long connectionId, String connectionToken, Long roomId);
-
-    @CacheEvict(
-            cacheNames = ExamSessionCacheService.CACHE_NAME_ACTIVE_CLIENT_CONNECTION,
-            key = "#connectionToken")
-    Result<Void> removeFromProctoringRoom(Long connectionId, String connectionToken);
-
-    /** Used to re-mark a client connection record for room update in error case. */
-    Result<Void> markForProctoringUpdate(Long id);
-
     /** Get a collection of all client connections records that are not attached to a screen proctoring group
      * and needs a screen proctoring group update if yet possible
      *
@@ -150,9 +89,6 @@ public interface ClientConnectionDAO extends
      * @param connectionToken the SEB client connection token
      * @param groupId the screen proctoring group identifier (PK)
      * @return Empty Result if successful or refer to an error when happened */
-    @CacheEvict(
-            cacheNames = ExamSessionCacheService.CACHE_NAME_ACTIVE_CLIENT_CONNECTION,
-            key = "#connectionToken")
     Result<Void> assignToScreenProctoringGroup(Long connectionId, String connectionToken, Long groupId);
 
     /** This is used to clear all group assignments for all client connections of a given exam
@@ -162,10 +98,7 @@ public interface ClientConnectionDAO extends
      * @param examId The exam identifier for witch exam all client-connection should be cleared for group references
      * @return number of affected client connections */
     Result<Integer> clearAllGroupAssignments(Long examId);
-    
-    @CacheEvict(
-            cacheNames = ExamSessionCacheService.CACHE_NAME_ACTIVE_CLIENT_CONNECTION,
-            key = "#connectionToken")
+
     void markScreenProctoringApplied(Long connectionId, String connectionToken);
 
     /** Used to re-mark a client connection record for screen proctoring update. */

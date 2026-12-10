@@ -9,7 +9,6 @@
 package ch.ethz.seb.sebserver.webservice.servicelayer.dao.impl;
 
 import static ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ExamRecordDynamicSqlSupport.*;
-import static ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ExamRecordDynamicSqlSupport.examRecord;
 import static org.mybatis.dynamic.sql.SqlBuilder.*;
 
 import java.util.ArrayList;
@@ -32,7 +31,6 @@ import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.crypto.keygen.KeyGenerators;
 import org.springframework.stereotype.Component;
@@ -100,10 +98,8 @@ public class ExamDAOImpl implements ExamDAO {
     @Transactional(readOnly = true)
     public Result<Exam> byExternalIdLike(final String internalQuizIdLike) {
         return Result.tryCatch(() -> {
-            final List<ExamRecord> execute = examRecordMapper.selectByExample()
-                    .where(externalId, isLike(internalQuizIdLike))
-                    .build()
-                    .execute();
+            final List<ExamRecord> execute = examRecordMapper.select(c -> c
+                    .where(externalId, isLike(internalQuizIdLike)));
 
             if (execute == null || execute.isEmpty()) {
                 throw new NoResourceFoundException(EntityType.EXAM, "No exam found for external_id like" + internalQuizIdLike);
@@ -187,13 +183,9 @@ public class ExamDAOImpl implements ExamDAO {
 
             final long millisecondsNow = Utils.getMillisecondsNow();
 
-            UpdateDSL.updateWithMapper(
-                    this.examRecordMapper::update,
-                    ExamRecordDynamicSqlSupport.examRecord)
+            this.examRecordMapper.update(c -> c
                     .set(ExamRecordDynamicSqlSupport.lastModified).equalTo(millisecondsNow)
-                    .where(ExamRecordDynamicSqlSupport.id, isEqualTo(examId))
-                    .build()
-                    .execute();
+                    .where(ExamRecordDynamicSqlSupport.id, isEqualTo(examId)));
 
         } catch (final Exception e) {
             log.error("Failed to mark exam for update on distributed setup. exam: {}", examId, e);
@@ -205,20 +197,21 @@ public class ExamDAOImpl implements ExamDAO {
     public Result<Exam> applySupporter(final Exam exam, final String userUUID) {
         return Result.tryCatch(() -> {
 
+            if (exam.id == null) {
+                throw new IllegalArgumentException("Exam id is null");
+            }
+
             final long millisecondsNow = Utils.getMillisecondsNow();
             final List<String> newSupporter = new ArrayList<>(exam.supporter);
              newSupporter.add(userUUID);
 
-            UpdateDSL.updateWithMapper(
-                            this.examRecordMapper::update,
-                            ExamRecordDynamicSqlSupport.examRecord)
-                    .set(supporter).equalTo(StringUtils.join(newSupporter, Constants.LIST_SEPARATOR_CHAR))
+            this.examRecordMapper.update(c -> c
+                    .set(supporter).equalToOrNull(StringUtils.join(newSupporter, Constants.LIST_SEPARATOR_CHAR))
                     .set(ExamRecordDynamicSqlSupport.lastModified).equalTo(millisecondsNow)
-                    .where(ExamRecordDynamicSqlSupport.id, isEqualTo(exam.id))
-                    .build()
-                    .execute();
+                    .where(ExamRecordDynamicSqlSupport.id, isEqualTo(exam.id)));
 
-            return examRecordMapper.selectByPrimaryKey(exam.id);
+            return examRecordMapper.selectByPrimaryKey(exam.id)
+                    .orElseThrow(() -> new ResourceNotFoundException(EntityType.EXAM, String.valueOf(exam.id)));
         })
                 .flatMap(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -274,7 +267,7 @@ public class ExamDAOImpl implements ExamDAO {
                 .allExamUUIDs(lmsSetupId)
                 .onError(error -> log.error("Failed to get imported quiz ids: ", error))
                 .map( ids ->
-                        StringUtils.join(ids.stream().map(id -> id.uuid).toList(), Constants.LIST_SEPARATOR));
+                        StringUtils.join(ids.stream().map(id -> id.uuid()).toList(), Constants.LIST_SEPARATOR));
     }
 
     @Override
@@ -306,11 +299,9 @@ public class ExamDAOImpl implements ExamDAO {
                 log.debug("Reset following exams as excluded from deletion: {}", examPKs);
             }
 
-            final Integer updated = UpdateDSL.updateWithMapper(this.examRecordMapper::update, examRecord)
+            final int updated = this.examRecordMapper.update(c -> c
                     .set(excludeFromDeletion).equalTo(reset ? 0 : 1)
-                    .where(id, isIn(examPKs))
-                    .build()
-                    .execute();
+                    .where(id, isIn(examPKs)));
 
             if (examPKs.size() != updated) {
                 log.warn("There is a mismatch between requested excludeFromDeletion number of exams and processed number: {}", examPKs);
@@ -336,14 +327,10 @@ public class ExamDAOImpl implements ExamDAO {
                     dateTime.toString(Constants.STANDARD_DATE_TIME_MILLIS_FORMATTER),
                     deleteDueTimestampUTC);
 
-                    final List<ExamRecord> all = this.examRecordMapper
-                            .selectByExample()
+                    return this.examRecordMapper
+                            .select(c -> c
                             .where(quizStartTime, isLessThanOrEqualTo(dateTime))
-                            .and(status, isEqualTo(ExamStatus.ARCHIVED.name()))
-                            .build()
-                            .execute();
-
-                    return all;
+                            .and(status, isEqualTo(ExamStatus.ARCHIVED.name())));
                 })
                 .flatMap(this::toDomainModel);
     }
@@ -373,13 +360,11 @@ public class ExamDAOImpl implements ExamDAO {
                 return Collections.emptyList();
             }
 
-            UpdateDSL.updateWithMapper(examRecordMapper::update, examRecord)
+            examRecordMapper.update(c -> c
                     .set(lastModified).equalTo(Utils.getMillisecondsNow())
                     .set(ExamRecordDynamicSqlSupport.active).equalTo(BooleanUtils.toInteger(active))
                     .where(ExamRecordDynamicSqlSupport.id, isIn(ids))
-                    .and(ExamRecordDynamicSqlSupport.status, isNotEqualTo(ExamStatus.ARCHIVED.name()))
-                    .build()
-                    .execute();
+                    .and(ExamRecordDynamicSqlSupport.status, isNotEqualTo(ExamStatus.ARCHIVED.name())));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.EXAM))
@@ -396,11 +381,9 @@ public class ExamDAOImpl implements ExamDAO {
             return false;
         }
 
-        return this.examRecordMapper.countByExample()
+        return this.examRecordMapper.count(c -> c
                 .where(ExamRecordDynamicSqlSupport.id, isEqualTo(Long.valueOf(modelId)))
-                .and(ExamRecordDynamicSqlSupport.active, isEqualTo(BooleanUtils.toInteger(true)))
-                .build()
-                .execute() > 0;
+                .and(ExamRecordDynamicSqlSupport.active, isEqualTo(BooleanUtils.toInteger(true)))) > 0;
     }
 
     @Override
@@ -456,7 +439,7 @@ public class ExamDAOImpl implements ExamDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<Collection<Exam>> allForLMSUpdate() {
-        return Result.tryCatch(() -> this.examRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.examRecordMapper.select(c -> c
                 .where(
                         ExamRecordDynamicSqlSupport.active,
                         isEqualTo(BooleanUtils.toInteger(true)))
@@ -468,45 +451,40 @@ public class ExamDAOImpl implements ExamDAO {
                         isNotEqualTo(ExamStatus.ARCHIVED.name()))
                 .and(
                         ExamRecordDynamicSqlSupport.updating,
-                        isEqualTo(BooleanUtils.toInteger(false)))
-
-                .build()
-                .execute())
+                        isEqualTo(BooleanUtils.toInteger(false)))))
                 .flatMap(this::toDomainModel);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Result<Collection<Exam>> allActiveForLMSSetup(final Collection<Long> lmsIds) {
-        return Result.tryCatch(() -> {
-            return this.examRecordMapper.selectByExample()
-                    .where(
-                            ExamRecordDynamicSqlSupport.active,
-                            isEqualTo(BooleanUtils.toInteger(true)))
-                    .and(
-                            ExamRecordDynamicSqlSupport.lmsSetupId,
-                            isIn(lmsIds))
-                    .and(
-                            ExamRecordDynamicSqlSupport.status,
-                            isNotEqualTo(ExamStatus.ARCHIVED.name()))
-                    .build()
-                    .execute();
-        }).flatMap(this::toDomainModel);
+        if (lmsIds == null || lmsIds.isEmpty()) {
+            return Result.of(Collections.emptyList());
+        }
+        return Result.tryCatch(() -> this.examRecordMapper.select(c -> c
+                .where(
+                        ExamRecordDynamicSqlSupport.active,
+                        isEqualTo(BooleanUtils.toInteger(true)))
+                .and(
+                        ExamRecordDynamicSqlSupport.lmsSetupId,
+                        isIn(lmsIds))
+                .and(
+                        ExamRecordDynamicSqlSupport.status,
+                        isNotEqualTo(ExamStatus.ARCHIVED.name()))))
+                .flatMap(this::toDomainModel);
     }
 
     @Override
     public boolean hasNoneArchivedExamsForLMSSetup(final Long lmsSetupId) {
         try {
 
-            final Long count = this.examRecordMapper.countByExample()
+            final long count = this.examRecordMapper.count(c -> c
                     .where(
                             ExamRecordDynamicSqlSupport.lmsSetupId,
                             isEqualTo(lmsSetupId))
                     .and(
                             ExamRecordDynamicSqlSupport.status,
-                            isNotEqualTo(ExamStatus.ARCHIVED.name()))
-                    .build()
-                    .execute();
+                            isNotEqualTo(ExamStatus.ARCHIVED.name())));
 
             return count > 0;
         } catch (Exception e) {
@@ -518,15 +496,13 @@ public class ExamDAOImpl implements ExamDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<Collection<Exam>> allForLMSSetup(final Long lmsSetupId) {
-        return Result.tryCatch(() -> this.examRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.examRecordMapper.select(c -> c
                         .where(
                                 ExamRecordDynamicSqlSupport.lmsSetupId,
                                 isEqualTo(lmsSetupId))
                         .and(
                                 ExamRecordDynamicSqlSupport.status,
-                                isNotEqualTo(ExamStatus.ARCHIVED.name()))
-                        .build()
-                        .execute())
+                                isNotEqualTo(ExamStatus.ARCHIVED.name()))))
                 .flatMap(this::toDomainModel);
     }
 
@@ -541,15 +517,13 @@ public class ExamDAOImpl implements ExamDAO {
     @Transactional(readOnly = true)
     public boolean isRunning(final Long examId) {
         try {
-            final Long exists = this.examRecordMapper.countByExample()
+            final long exists = this.examRecordMapper.count(c -> c
                     .where(
                             id,
                             isEqualTo(examId))
                     .and(
                             status,
-                            isIn(Exam.RUNNING_STATE_NAMES))
-                    .build()
-                    .execute();
+                            isIn(Exam.RUNNING_STATE_NAMES)));
 
             return exists >= 1;
         } catch (final Exception e) {
@@ -573,12 +547,10 @@ public class ExamDAOImpl implements ExamDAO {
                         "Exam to place lock is not in expected state: " + examRec.getExternalId());
             }
 
-            UpdateDSL.updateWithMapper(examRecordMapper::update, examRecord)
+            examRecordMapper.update(c -> c
                     .set(updating).equalTo(BooleanUtils.toInteger(true))
-                    .set(lastupdate).equalTo(updateId)
-                    .where(id, isEqualTo(examId))
-                    .build()
-                    .execute();
+                    .set(lastupdate).equalToOrNull(updateId)
+                    .where(id, isEqualTo(examId)));
 
             return examId;
         })
@@ -602,12 +574,10 @@ public class ExamDAOImpl implements ExamDAO {
                         "Exam to release lock is not in expected state: " + examRec.getExternalId());
             }
 
-            UpdateDSL.updateWithMapper(examRecordMapper::update, examRecord)
+            examRecordMapper.update(c -> c
                     .set(updating).equalTo(BooleanUtils.toInteger(false))
                     .set(lastupdate).equalTo(updateId)
-                    .where(id, isEqualTo(examId))
-                    .build()
-                    .execute();
+                    .where(id, isEqualTo(examId)));
 
             return examId;
         })
@@ -624,11 +594,9 @@ public class ExamDAOImpl implements ExamDAO {
 
         return Result.tryCatch(() -> {
 
-        UpdateDSL.updateWithMapper(examRecordMapper::update, examRecord)
+        examRecordMapper.update(c -> c
                 .set(updating).equalTo(BooleanUtils.toInteger(false))
-                .where(id, isEqualTo(examId))
-                .build()
-                .execute();
+                .where(id, isEqualTo(examId)));
 
             return examId;
         })
@@ -672,10 +640,8 @@ public class ExamDAOImpl implements ExamDAO {
         try {
 
             final List<ExamRecord> lockedRecords = this.examRecordMapper
-                    .selectByExample()
-                    .where(ExamRecordDynamicSqlSupport.updating, isNotEqualTo(0))
-                    .build()
-                    .execute();
+                    .select(c -> c
+                    .where(ExamRecordDynamicSqlSupport.updating, isNotEqualTo(0)));
 
             if (lockedRecords != null && !lockedRecords.isEmpty()) {
                 final long millisecondsNow = Utils.getMillisecondsNow();
@@ -703,18 +669,17 @@ public class ExamDAOImpl implements ExamDAO {
     @Transactional(readOnly = true)
     public boolean upToDate(final Exam exam) {
         try {
+            if (exam.id == null) {
+                return true;
+            }
             if (exam.lastModified == null) {
-                return this.examRecordMapper.countByExample()
+                return this.examRecordMapper.count(c -> c
                         .where(ExamRecordDynamicSqlSupport.id, isEqualTo(exam.id))
-                        .and(ExamRecordDynamicSqlSupport.lastModified, isNull())
-                        .build()
-                        .execute() > 0;
+                        .and(ExamRecordDynamicSqlSupport.lastModified, isNull())) > 0;
             } else {
-                return this.examRecordMapper.countByExample()
+                return this.examRecordMapper.count(c -> c
                         .where(ExamRecordDynamicSqlSupport.id, isEqualTo(exam.id))
-                        .and(ExamRecordDynamicSqlSupport.lastModified, isEqualTo(exam.lastModified))
-                        .build()
-                        .execute() > 0;
+                        .and(ExamRecordDynamicSqlSupport.lastModified, isEqualTo(exam.lastModified))) > 0;
             }
         } catch (final Exception e) {
             log.warn("Failed to verify if exam is up to date: {}", e.getMessage());
@@ -725,11 +690,9 @@ public class ExamDAOImpl implements ExamDAO {
     @Override
     public void setModified(final Long examId) {
         try {
-            UpdateDSL.updateWithMapper(this.examRecordMapper::update, examRecord)
+            this.examRecordMapper.update(c -> c
                     .set(lastModified).equalTo(Utils.getMillisecondsNow())
-                    .where(id, isEqualTo(examId))
-                    .build()
-                    .execute();
+                    .where(id, isEqualTo(examId)));
         } catch (final Exception e) {
             log.error("Failed to set modified now: ", e);
         }
@@ -761,21 +724,17 @@ public class ExamDAOImpl implements ExamDAO {
                 return Collections.emptyList();
             }
 
-            this.examRecordMapper.deleteByExample()
-                    .where(ExamRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.examRecordMapper.delete(c -> c
+                    .where(ExamRecordDynamicSqlSupport.id, isIn(ids)));
 
             // delete all additional attributes
             ids.forEach(id -> this.additionalAttributesDAO.deleteAll(EntityType.EXAM, id));
             
             // update Exams that refer one of the deleted exams as consecutive Exam (followup) SEBSERV-225
             try {
-                UpdateDSL.updateWithMapper(examRecordMapper::update, examRecord)
+                examRecordMapper.update(c -> c
                         .set(followupId).equalToNull()
-                        .where(followupId, isIn(ids))
-                        .build()
-                        .execute();
+                        .where(followupId, isIn(ids)));
             } catch (final Exception e) {
                 log.error("Failed to update consecutive Exam references for deleted exams: ", e);
             }
@@ -831,12 +790,10 @@ public class ExamDAOImpl implements ExamDAO {
     public Result<Collection<EntityKey>> deleteTemplateReferences(final Long examTemplateId) {
         return Result.tryCatch(() -> {
 
-            final List<ExamRecord> records = this.examRecordMapper.selectByExample()
+            final List<ExamRecord> records = this.examRecordMapper.select(c -> c
                     .where(
                             ExamRecordDynamicSqlSupport.examTemplateId,
-                            isEqualTo(examTemplateId))
-                    .build()
-                    .execute();
+                            isEqualTo(examTemplateId)));
 
             if (records == null || records.isEmpty()) {
                 return Collections.emptyList();
@@ -934,31 +891,25 @@ public class ExamDAOImpl implements ExamDAO {
 
     private Result<Collection<EntityDependency>> allIdsOfInstitution(final EntityKey institutionKey) {
         return Result.tryCatch(() -> toDependencies(
-                this.examRecordMapper.selectByExample()
+                this.examRecordMapper.select(c -> c
                         .where(ExamRecordDynamicSqlSupport.institutionId,
-                                isEqualTo(Long.valueOf(institutionKey.modelId)))
-                        .build()
-                        .execute(),
+                                isEqualTo(Long.valueOf(institutionKey.modelId)))),
                 institutionKey));
     }
 
     private Result<Collection<EntityDependency>> allIdsOfLmsSetup(final EntityKey lmsSetupKey) {
         return Result.tryCatch(() -> toDependencies(
-                this.examRecordMapper.selectByExample()
+                this.examRecordMapper.select(c -> c
                         .where(ExamRecordDynamicSqlSupport.lmsSetupId,
-                                isEqualTo(Long.valueOf(lmsSetupKey.modelId)))
-                        .build()
-                        .execute(),
+                                isEqualTo(Long.valueOf(lmsSetupKey.modelId)))),
                 lmsSetupKey));
     }
 
     private Result<Collection<EntityDependency>> allIdsOfUser(final EntityKey userKey) {
         return Result.tryCatch(() -> toDependencies(
-                this.examRecordMapper.selectByExample()
+                this.examRecordMapper.select(c -> c
                         .where(ExamRecordDynamicSqlSupport.owner,
-                                isEqualTo(userKey.modelId))
-                        .build()
-                        .execute(),
+                                isEqualTo(userKey.modelId))),
                 userKey));
     }
 

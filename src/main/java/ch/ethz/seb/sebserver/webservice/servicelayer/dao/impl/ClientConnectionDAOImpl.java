@@ -16,13 +16,15 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import ch.ethz.seb.sebserver.gbl.model.session.ScreenProctoringGroup;
+import ch.ethz.seb.sebserver.webservice.servicelayer.session.impl.ExamSessionCacheService;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
+import org.mybatis.dynamic.sql.dsl.SelectDSL;
+import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,7 +52,6 @@ import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ClientNotificatio
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ClientNotificationRecordMapper;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ExamRecordDynamicSqlSupport;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.InstitutionRecordDynamicSqlSupport;
-import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.RemoteProctoringRoomRecordDynamicSqlSupport;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.ClientConnectionRecord;
 import ch.ethz.seb.sebserver.webservice.servicelayer.bulkaction.impl.BulkAction;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.ClientConnectionDAO;
@@ -107,20 +108,18 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
             final FilterMap filterMap,
             final Predicate<ClientConnection> predicate) {
 
-        return Result.tryCatch(() -> {
-            QueryExpressionDSL<MyBatis3SelectModelAdapter<List<ClientConnectionRecord>>>.QueryExpressionWhereBuilder whereClause =
+        return Result.tryCatch(() -> this.clientConnectionRecordMapper.select(c -> {
+            SelectDSL.QueryExpressionWhereBuilder whereClause =
                     (filterMap.getBoolean(FilterMap.ATTR_ADD_INSITUTION_JOIN))
-                            ? this.clientConnectionRecordMapper
-                                    .selectByExample()
+                            ? c
                                     .join(InstitutionRecordDynamicSqlSupport.institutionRecord)
                                     .on(InstitutionRecordDynamicSqlSupport.id,
-                                            SqlBuilder.equalTo(ClientConnectionRecordDynamicSqlSupport.institutionId))
+                                            SqlBuilder.isEqualTo(ClientConnectionRecordDynamicSqlSupport.institutionId))
                                     .where(
                                             ClientConnectionRecordDynamicSqlSupport.institutionId,
                                             isEqualToWhenPresent(filterMap.getInstitutionId()))
 
-                            : this.clientConnectionRecordMapper
-                                    .selectByExample()
+                            : c
                                     .where(
                                             ClientConnectionRecordDynamicSqlSupport.institutionId,
                                             isEqualToWhenPresent(filterMap.getInstitutionId()));
@@ -156,15 +155,13 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                             isLikeWhenPresent(filterMap.getClientConnectionUserId()))
                     .and(
                             ClientConnectionRecordDynamicSqlSupport.clientAddress,
-                            isLikeWhenPresent(filterMap.getClientConnectionIPAddress()))
-                    .build()
-                    .execute()
-                    .stream()
-                    .map(ClientConnectionDAOImpl::toDomainModel)
-                    .flatMap(DAOLoggingSupport::logAndSkipOnError)
-                    .filter(predicate)
-                    .collect(Collectors.toList());
-        });
+                            isLikeWhenPresent(filterMap.getClientConnectionIPAddress()));
+        })
+                .stream()
+                .map(ClientConnectionDAOImpl::toDomainModel)
+                .flatMap(DAOLoggingSupport::logAndSkipOnError)
+                .filter(predicate)
+                .collect(Collectors.toList()));
     }
 
     @Override
@@ -173,10 +170,8 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
         if (pks == null || pks.isEmpty()) {
             return Result.of(Collections.emptyList());
         }
-        return Result.tryCatch(() -> this.clientConnectionRecordMapper.selectByExample()
-                .where(ClientConnectionRecordDynamicSqlSupport.id, SqlBuilder.isIn(new ArrayList<>(pks)))
-                .build()
-                .execute()
+        return Result.tryCatch(() -> this.clientConnectionRecordMapper
+                .select(c -> c.where(ClientConnectionRecordDynamicSqlSupport.id, SqlBuilder.isIn(new ArrayList<>(pks))))
                 .stream()
                 .map(ClientConnectionDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -185,6 +180,10 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(
+            cacheNames = CONNECTION_TOKENS_CACHE,
+            key = "#examId",
+            unless = "#result.hasError()")
     public Result<Collection<String>> getConnectionTokens(final Long examId) {
         return Result.tryCatch(() -> this.clientConnectionMinMapper
                 .selectByExample()
@@ -194,9 +193,18 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                 .build()
                 .execute()
                 .stream()
-                .map(rec -> rec.connection_token)
+                .map(ClientConnectionTokenMapper.ClientConnectionTokenRecord::connection_token)
                 .filter(StringUtils::isNotBlank)
                 .collect(Collectors.toList()));
+    }
+
+    @CacheEvict(
+            cacheNames = CONNECTION_TOKENS_CACHE,
+            key = "#examId")
+    public void evictConnectionTokenCache(final Long examId) {
+        if (log.isTraceEnabled()) {
+            log.debug("Evict SEB connection tokens for exam: {}", examId);
+        }
     }
 
     @Override
@@ -213,7 +221,7 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                 .build()
                 .execute()
                 .stream()
-                .map(rec -> rec.connection_token)
+                .map(ClientConnectionTokenMapper.ClientConnectionTokenRecord::connection_token)
                 .filter(StringUtils::isNotBlank)
                 .collect(Collectors.toList()));
     }
@@ -223,15 +231,12 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     public boolean hasActiveSEBConnections(final Long examId) {
         try {
             return this.clientConnectionRecordMapper
-                    .countByExample()
-                    .where(
+                    .count(c -> c.where(
                             ClientConnectionRecordDynamicSqlSupport.examId,
                             SqlBuilder.isEqualTo(examId))
                     .and(
                             ClientConnectionRecordDynamicSqlSupport.status,
-                            SqlBuilder.isEqualTo(ConnectionStatus.ACTIVE.name()))
-                    .build()
-                    .execute() > 0;
+                            SqlBuilder.isEqualTo(ConnectionStatus.ACTIVE.name()))) > 0;
         } catch (final Exception e) {
             return true;
         }
@@ -251,39 +256,9 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                 .build()
                 .execute()
                 .stream()
-                .map(rec -> rec.connection_token)
+                .map(ClientConnectionTokenMapper.ClientConnectionTokenRecord::connection_token)
                 .filter(StringUtils::isNotBlank)
                 .collect(Collectors.toList()));
-    }
-
-    @Override
-    @Transactional
-    public Result<Collection<ClientConnectionRecord>> getAllForProctoringUpdateActive() {
-        return Result.<Collection<ClientConnectionRecord>> tryCatch(() -> {
-
-            final Collection<ClientConnectionRecord> records = this.clientConnectionRecordMapper
-                    .selectByExample()
-                    .where(ClientConnectionRecordDynamicSqlSupport.remoteProctoringRoomUpdate, isNotEqualTo(0))
-                    .and(ClientConnectionRecordDynamicSqlSupport.remoteProctoringRoomId, isNull())
-                    .and(ClientConnectionRecordDynamicSqlSupport.status, isEqualTo(ConnectionStatus.ACTIVE.name()),
-                             or(ClientConnectionRecordDynamicSqlSupport.status, isEqualTo(ConnectionStatus.READY.name())))
-                    .build()
-                    .execute();
-
-            this.clientConnectionRecordMapper
-                    .selectByExample()
-                    .build()
-                    .execute();
-
-            if (records == null || records.isEmpty()) {
-                return Collections.emptyList();
-            }
-
-            markProctoringRoomUpdated(records);
-
-            return records;
-        })
-                .onError(TransactionHandler::rollback);
     }
 
     @Override
@@ -294,8 +269,7 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                 return Collections.emptyList();
             }
             return this.clientConnectionRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ClientConnectionRecordDynamicSqlSupport.connectionToken,
                             SqlBuilder.isIn(new ArrayList<>(connectionTokens)))
                     .and(ClientConnectionRecordDynamicSqlSupport.status, isNotEqualTo(ConnectionStatus.ACTIVE.name()))
@@ -303,66 +277,11 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                             ClientConnectionRecordDynamicSqlSupport.status,
                             isNotEqualTo(ConnectionStatus.READY.name()))
                     .and(ClientConnectionRecordDynamicSqlSupport.status,
-                            isNotEqualTo(ConnectionStatus.CONNECTION_REQUESTED.name()))
-                    .build()
-                    .execute()
+                            isNotEqualTo(ConnectionStatus.CONNECTION_REQUESTED.name())))
                     .stream()
                     .map(ClientConnectionRecord::getConnectionToken)
                     .collect(Collectors.toList());
         });
-    }
-
-    @Override
-    @Transactional
-    public Result<Collection<ClientConnectionRecord>> getAllForProctoringUpdateInactive() {
-        return Result.<Collection<ClientConnectionRecord>> tryCatch(() -> {
-            final Collection<ClientConnectionRecord> records = this.clientConnectionRecordMapper
-                    .selectByExample()
-                    .where(ClientConnectionRecordDynamicSqlSupport.remoteProctoringRoomUpdate, isNotEqualTo(0))
-                    .and(ClientConnectionRecordDynamicSqlSupport.status, isNotEqualTo(ConnectionStatus.ACTIVE.name()))
-                    .and(ClientConnectionRecordDynamicSqlSupport.status, isNotEqualTo(ConnectionStatus.READY.name()))
-                    .build()
-                    .execute();
-
-            if (records == null || records.isEmpty()) {
-                return Collections.emptyList();
-            }
-
-            markProctoringRoomUpdated(records);
-
-            return records;
-        })
-                .onError(TransactionHandler::rollback);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Result<Collection<ClientConnection>> getRoomConnections(final Long roomId) {
-        return Result.tryCatch(() -> this.clientConnectionRecordMapper.selectByExample()
-                .where(ClientConnectionRecordDynamicSqlSupport.remoteProctoringRoomId, isEqualTo(roomId))
-                .build()
-                .execute()
-                .stream()
-                .map(ClientConnectionDAOImpl::toDomainModel)
-                .flatMap(DAOLoggingSupport::logAndSkipOnError)
-                .collect(Collectors.toList()));
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Result<Collection<ClientConnection>> getCollectingRoomConnections(final Long examId, final String roomName) {
-        return Result.tryCatch(() -> this.clientConnectionRecordMapper.selectByExample()
-                .leftJoin(RemoteProctoringRoomRecordDynamicSqlSupport.remoteProctoringRoomRecord)
-                .on(RemoteProctoringRoomRecordDynamicSqlSupport.id,
-                        SqlBuilder.equalTo(ClientConnectionRecordDynamicSqlSupport.remoteProctoringRoomId))
-                .where(ClientConnectionRecordDynamicSqlSupport.examId, isEqualTo(examId))
-                .and(RemoteProctoringRoomRecordDynamicSqlSupport.name, SqlBuilder.isLike(roomName))
-                .build()
-                .execute()
-                .stream()
-                .map(ClientConnectionDAOImpl::toDomainModel)
-                .flatMap(DAOLoggingSupport::logAndSkipOnError)
-                .collect(Collectors.toList()));
     }
 
     @Override
@@ -441,7 +360,10 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                     Utils.toByte(data.clientVersionGranted));
 
             this.clientConnectionRecordMapper.updateByPrimaryKeySelective(updateRecord);
-            return this.clientConnectionRecordMapper.selectByPrimaryKey(data.id);
+            return this.clientConnectionRecordMapper.selectByPrimaryKey(data.id)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.CLIENT_CONNECTION,
+                            String.valueOf(data.id)));
         })
                 .flatMap(ClientConnectionDAOImpl::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -455,16 +377,12 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
             // NOTE: we use nanoseconds here to get a better precision to better avoid
             //       same value of real concurrent calls on distributed systems
             final long nanosecondsNow = System.nanoTime();
-            UpdateDSL.updateWithMapper(
-                    this.clientConnectionRecordMapper::update,
-                    ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord)
+            this.clientConnectionRecordMapper.update(c -> c
                     .set(ClientConnectionRecordDynamicSqlSupport.securityCheckGranted)
-                    .equalTo(Utils.toByte(checkStatus))
+                    .equalToOrNull(Utils.toByte(checkStatus))
                     .set(ClientConnectionRecordDynamicSqlSupport.updateTime)
                     .equalTo(nanosecondsNow)
-                    .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(connectionId))
-                    .build()
-                    .execute();
+                    .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(connectionId)));
             return checkStatus;
         })
                 .onError(TransactionHandler::rollback);
@@ -478,75 +396,13 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
             // NOTE: we use nanoseconds here to get a better precision to better avoid
             //       same value of real concurrent calls on distributed systems
             final long nanosecondsNow = System.nanoTime();
-            UpdateDSL.updateWithMapper(
-                    this.clientConnectionRecordMapper::update,
-                    ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord)
+            this.clientConnectionRecordMapper.update(c -> c
                     .set(ClientConnectionRecordDynamicSqlSupport.clientVersionGranted)
-                    .equalTo(Utils.toByte(checkStatus))
+                    .equalToOrNull(Utils.toByte(checkStatus))
                     .set(ClientConnectionRecordDynamicSqlSupport.updateTime)
                     .equalTo(nanosecondsNow)
-                    .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(connectionId))
-                    .build()
-                    .execute();
+                    .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(connectionId)));
             return checkStatus;
-        })
-                .onError(TransactionHandler::rollback);
-    }
-
-    @Override
-    @Transactional
-    public Result<Void> assignToProctoringRoom(
-            final Long connectionId,
-            final String connectionToken,
-            final Long roomId) {
-
-        return Result.tryCatch(() -> {
-            UpdateDSL.updateWithMapper(
-                    this.clientConnectionRecordMapper::update,
-                    ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord)
-                    .set(ClientConnectionRecordDynamicSqlSupport.remoteProctoringRoomId).equalTo(roomId)
-                    .set(ClientConnectionRecordDynamicSqlSupport.remoteProctoringRoomUpdate).equalTo(0)
-                    .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(connectionId))
-                    .build()
-                    .execute();
-        })
-                .onError(TransactionHandler::rollback);
-    }
-
-    @Override
-    @Transactional
-    public Result<Void> markForProctoringUpdate(final Long id) {
-        return Result.tryCatch(() -> {
-
-            UpdateDSL.updateWithMapper(
-                    this.clientConnectionRecordMapper::update,
-                    ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord)
-                    .set(ClientConnectionRecordDynamicSqlSupport.remoteProctoringRoomUpdate).equalTo(1)
-                    .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(id))
-                    .build()
-                    .execute();
-        })
-                .onError(TransactionHandler::rollback);
-    }
-
-    @Override
-    @Transactional
-    public Result<Void> removeFromProctoringRoom(final Long connectionId, final String connectionToken) {
-        return Result.tryCatch(() -> {
-            final ClientConnectionRecord record = this.clientConnectionRecordMapper.selectByPrimaryKey(connectionId);
-            if (record != null) {
-
-                UpdateDSL.updateWithMapper(
-                        this.clientConnectionRecordMapper::update,
-                        ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord)
-                        .set(ClientConnectionRecordDynamicSqlSupport.remoteProctoringRoomId).equalToNull()
-                        .set(ClientConnectionRecordDynamicSqlSupport.remoteProctoringRoomUpdate).equalTo(0)
-                        .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(connectionId))
-                        .build()
-                        .execute();
-            } else {
-                throw new ResourceNotFoundException(EntityType.CLIENT_CONNECTION, String.valueOf(connectionId));
-            }
         })
                 .onError(TransactionHandler::rollback);
     }
@@ -561,46 +417,39 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
             }
 
             return this.clientConnectionRecordMapper
-                    .selectByExample()
-                    .where(ClientConnectionRecordDynamicSqlSupport.screenProctoringGroupUpdate, isNotEqualTo((byte) 0))
-                    .and(ClientConnectionRecordDynamicSqlSupport.examId, isIn(examIds))
-                    .build()
-                    .execute();
+                    .select(c -> c.where(ClientConnectionRecordDynamicSqlSupport.screenProctoringGroupUpdate, isNotEqualTo((byte) 0))
+                    .and(ClientConnectionRecordDynamicSqlSupport.examId, isIn(examIds)));
         });
     }
 
     @Override
     @Transactional(readOnly = true)
     public Result<Collection<ClientConnection>> getScreenProctoringGroupConnections(final Long groupId) {
-        return Result.tryCatch(() -> {
-            return this.clientConnectionRecordMapper
-                    .selectByExample()
-                    .where(ClientConnectionRecordDynamicSqlSupport.screenProctoringGroupId, isEqualTo(groupId))
-                    .build()
-                    .execute()
-                    .stream()
-                    .map(ClientConnectionDAOImpl::toDomainModel)
-                    .flatMap(DAOLoggingSupport::logAndSkipOnError)
-                    .collect(Collectors.toList());
-        });
+        return Result.tryCatch(() -> this.clientConnectionRecordMapper
+                .select(c -> c.where(
+                        ClientConnectionRecordDynamicSqlSupport.screenProctoringGroupId,
+                        isEqualTo(groupId)))
+                .stream()
+                .map(ClientConnectionDAOImpl::toDomainModel)
+                .flatMap(DAOLoggingSupport::logAndSkipOnError)
+                .collect(Collectors.toList()));
     }
 
     @Override
     @Transactional
+    @CacheEvict(
+            cacheNames = ExamSessionCacheService.CACHE_NAME_ACTIVE_CLIENT_CONNECTION,
+            key = "#connectionToken")
     public Result<Void> assignToScreenProctoringGroup(
             final Long connectionId,
             final String connectionToken,
             final Long groupId) {
 
         return Result.tryCatch(() -> {
-            UpdateDSL.updateWithMapper(
-                            this.clientConnectionRecordMapper::update,
-                            ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord)
-                    .set(ClientConnectionRecordDynamicSqlSupport.screenProctoringGroupId).equalTo(groupId)
+            this.clientConnectionRecordMapper.update(c -> c
+                    .set(ClientConnectionRecordDynamicSqlSupport.screenProctoringGroupId).equalToOrNull(groupId)
                     .set(ClientConnectionRecordDynamicSqlSupport.screenProctoringGroupUpdate).equalTo((byte) 0)
-                    .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(connectionId))
-                    .build()
-                    .execute();
+                    .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(connectionId)));
         })
                 .onError(TransactionHandler::rollback);
     }
@@ -608,30 +457,23 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     @Override
     @Transactional
     public Result<Integer> clearAllGroupAssignments(final Long examId) {
-        return Result.tryCatch(() -> {
-            return UpdateDSL.updateWithMapper(
-                            this.clientConnectionRecordMapper::update,
-                            ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord)
-                    .set(ClientConnectionRecordDynamicSqlSupport.screenProctoringGroupId).equalToNull()
-                    .set(ClientConnectionRecordDynamicSqlSupport.remoteProctoringRoomId).equalToNull()
-                    .where(ClientConnectionRecordDynamicSqlSupport.examId, isEqualTo(examId))
-                    .build()
-                    .execute();
-        })
+        return Result.tryCatch(() -> this.clientConnectionRecordMapper.update(c -> c
+                .set(ClientConnectionRecordDynamicSqlSupport.screenProctoringGroupId).equalToNull()
+                .set(ClientConnectionRecordDynamicSqlSupport.remoteProctoringRoomId).equalToNull()
+                .where(ClientConnectionRecordDynamicSqlSupport.examId, isEqualTo(examId))))
                 .onError(TransactionHandler::rollback);
     }
 
     @Override
     @Transactional
+    @CacheEvict(
+            cacheNames = ExamSessionCacheService.CACHE_NAME_ACTIVE_CLIENT_CONNECTION,
+            key = "#connectionToken")
     public void markScreenProctoringApplied(final Long connectionId, final String connectionToken) {
         try {
-            UpdateDSL.updateWithMapper(
-                            this.clientConnectionRecordMapper::update,
-                            ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord)
+            this.clientConnectionRecordMapper.update(c -> c
                     .set(ClientConnectionRecordDynamicSqlSupport.screenProctoringGroupUpdate).equalTo((byte) 0)
-                    .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(connectionId))
-                    .build()
-                    .execute();
+                    .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(connectionId)));
         } catch (final Exception e) {
             log.error("Failed to unmark SPS for SEB client connection: {}", connectionToken, e);
             TransactionHandler.rollback(e);
@@ -642,13 +484,9 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     @Transactional
     public void markForScreenProctoringUpdate(final Long id) {
         try {
-            UpdateDSL.updateWithMapper(
-                            this.clientConnectionRecordMapper::update,
-                            ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord)
+            this.clientConnectionRecordMapper.update(c -> c
                     .set(ClientConnectionRecordDynamicSqlSupport.screenProctoringGroupUpdate).equalTo( (byte) 1)
-                    .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(id))
-                    .build()
-                    .execute();
+                    .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(id)));
         } catch (final Exception e) {
            log.error("Failed to mark SEB connection for screen proctoring update: {}", id);
             TransactionHandler.rollback(e);
@@ -689,15 +527,13 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                 return Collections.emptyList();
             }
 
-            ids.forEach(this::clearConnecionTokenCache);
+            ids.forEach(this::clearConnectionTokenCache);
             deleteAllRelations(ids);
 
-            this.clientConnectionRecordMapper.deleteByExample()
+            this.clientConnectionRecordMapper.delete(c -> c
                     .where(
                             ClientConnectionRecordDynamicSqlSupport.id,
-                            SqlBuilder.isIn(ids))
-                    .build()
-                    .execute();
+                            SqlBuilder.isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.CLIENT_CONNECTION))
@@ -711,13 +547,9 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     public Result<ClientConnection> byConnectionToken(final String connectionToken) {
         return Result.tryCatch(() -> {
             final List<ClientConnectionRecord> list = this.clientConnectionRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ClientConnectionRecordDynamicSqlSupport.connectionToken,
-                            SqlBuilder.isEqualTo(connectionToken))
-
-                    .build()
-                    .execute();
+                            SqlBuilder.isEqualTo(connectionToken)));
 
             if (list.isEmpty()) {
                 throw new ResourceNotFoundException(EntityType.CLIENT_CONNECTION, "connectionToken");
@@ -735,8 +567,7 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     @Override
     public Result<Boolean> isInInstructionStatus(final Long examId, final String connectionToken) {
         return Result.tryCatch(() -> this.clientConnectionRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ClientConnectionRecordDynamicSqlSupport.connectionToken,
                         SqlBuilder.isEqualTo(connectionToken))
                 .and(
@@ -747,9 +578,7 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                         SqlBuilder.isEqualTo(ConnectionStatus.ACTIVE.name()),
                         SqlBuilder.or(
                                 ClientConnectionRecordDynamicSqlSupport.status,
-                                SqlBuilder.isEqualTo(ConnectionStatus.CONNECTION_REQUESTED.name())))
-                .build()
-                .execute()
+                                SqlBuilder.isEqualTo(ConnectionStatus.CONNECTION_REQUESTED.name()))))
                 .stream()
                 .findFirst()
                 .isPresent());
@@ -759,15 +588,12 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     @Transactional(readOnly = true)
     public Result<Boolean> isUpToDate(final ClientConnection clientConnection) {
         return Result.tryCatch(() -> this.clientConnectionRecordMapper
-                .countByExample()
-                .where(
+                .count(c -> c.where(
                         ClientConnectionRecordDynamicSqlSupport.connectionToken,
                         SqlBuilder.isEqualTo(clientConnection.connectionToken))
                 .and(
                         ClientConnectionRecordDynamicSqlSupport.updateTime,
-                        SqlBuilder.isEqualTo(clientConnection.updateTime))
-                .build()
-                .execute() > 0);
+                        SqlBuilder.isEqualTo(clientConnection.updateTime))) > 0);
     }
 
     @Override
@@ -777,12 +603,9 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
             final Set<String> result = new HashSet<>();
 
             this.clientConnectionRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ClientConnectionRecordDynamicSqlSupport.examId,
-                            SqlBuilder.isEqualTo(examId))
-                    .build()
-                    .execute()
+                            SqlBuilder.isEqualTo(examId)))
                     .forEach(cc -> {
                         if (!timestamps.contains(cc.getUpdateTime())) {
                             result.add(cc.getConnectionToken());
@@ -800,8 +623,7 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
             return Result.ofRuntimeError("Null or empty set reference");
         }
         return Result.tryCatch(() -> this.clientConnectionRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ClientConnectionRecordDynamicSqlSupport.connectionToken,
                         SqlBuilder.isIn(new ArrayList<>(connectionToken)))
                 .and(
@@ -810,15 +632,13 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                 .and(
                         ClientConnectionRecordDynamicSqlSupport.status,
                         SqlBuilder.isIn(ClientConnection.ACTIVE_STATES)
-                )
+                ))
 //                .and(
 //                        ClientConnectionRecordDynamicSqlSupport.status,
 //                        SqlBuilder.isEqualTo(ConnectionStatus.ACTIVE.name()),
 //                        SqlBuilder.or(
 //                                ClientConnectionRecordDynamicSqlSupport.status,
 //                                SqlBuilder.isEqualTo(ConnectionStatus.CONNECTION_REQUESTED.name())))
-                .build()
-                .execute()
                 .stream()
                 .map(ClientConnectionRecord::getConnectionToken)
                 .collect(Collectors.toSet()));
@@ -832,15 +652,12 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
 
         return Result.tryCatch(() -> {
             final List<ClientConnectionRecord> records = this.clientConnectionRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ClientConnectionRecordDynamicSqlSupport.examId,
                             SqlBuilder.isEqualTo(examId))
                     .and(
                             ClientConnectionRecordDynamicSqlSupport.virtualClientAddress,
-                            SqlBuilder.isEqualTo(clientName))
-                    .build()
-                    .execute();
+                            SqlBuilder.isEqualTo(clientName)));
 
             if (records == null || records.size() != 1) {
                 throw new ResourceNotFoundException(EntityType.CLIENT_CONNECTION, clientName);
@@ -855,6 +672,10 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     public Result<Exam> deleteClientIndicatorValues(final Exam exam) {
         return Result.tryCatch(() -> {
 
+            if (exam.id == null) {
+                throw new IllegalArgumentException("Exam.id = null");
+            }
+
             final List<Long> clientConnections = this.clientConnectionRecordMapper.selectIdsByExample()
                     .where(
                             ClientConnectionRecordDynamicSqlSupport.examId,
@@ -866,12 +687,10 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                 return exam;
             }
 
-            this.clientIndicatorRecordMapper.deleteByExample()
+            this.clientIndicatorRecordMapper.delete(c -> c
                     .where(
                             ClientIndicatorRecordDynamicSqlSupport.clientConnectionId,
-                            SqlBuilder.isIn(clientConnections))
-                    .build()
-                    .execute();
+                            SqlBuilder.isIn(clientConnections)));
 
             return exam;
         });
@@ -881,23 +700,20 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     @Transactional(readOnly = true)
     public Result<Collection<ClientConnectionRecord>> getSecurityKeyConnectionRecords(final Long examId) {
         return Result.tryCatch(() -> this.clientConnectionRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ClientConnectionRecordDynamicSqlSupport.examId,
                         SqlBuilder.isEqualTo(examId))
 //                .and(
 //                        ClientConnectionRecordDynamicSqlSupport.status,
 //                        SqlBuilder.isIn(ClientConnection.SECURE_STATES))
-                .build()
-                .execute());
+                ));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Result<Collection<ClientConnectionRecord>> getAllActiveNotGranted(final Long examId) {
         return Result.tryCatch(() -> this.clientConnectionRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ClientConnectionRecordDynamicSqlSupport.status,
                         SqlBuilder.isIn(ClientConnection.SECURE_CHECK_STATES))
                 .and(
@@ -909,17 +725,14 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                         SqlBuilder.or(
                                 ClientConnectionRecordDynamicSqlSupport.securityCheckGranted,
                                 SqlBuilder.isNull()))
-                .and(ClientConnectionRecordDynamicSqlSupport.ask, SqlBuilder.isNotNull())
-                .build()
-                .execute());
+                .and(ClientConnectionRecordDynamicSqlSupport.ask, SqlBuilder.isNotNull())));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Result<Long> countSignatureHashes(final Long examId, final String signatureHash) {
         return Result.tryCatch(() -> this.clientConnectionRecordMapper
-                .countByExample()
-                .where(
+                .count(c -> c.where(
                         ClientConnectionRecordDynamicSqlSupport.examId,
                         SqlBuilder.isEqualTo(examId))
                 .and(
@@ -927,17 +740,14 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                         SqlBuilder.isIn(ClientConnection.SECURE_CHECK_STATES))
                 .and(
                         ClientConnectionRecordDynamicSqlSupport.ask,
-                        SqlBuilder.isEqualTo(signatureHash))
-                .build()
-                .execute());
+                        SqlBuilder.isEqualTo(signatureHash))));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Result<Collection<ClientConnectionRecord>> getAllActiveNoSEBVersionCheck(final Long examId) {
         return Result.tryCatch(() -> this.clientConnectionRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ClientConnectionRecordDynamicSqlSupport.status,
                         SqlBuilder.isEqualTo(ConnectionStatus.ACTIVE.name()))
                 .and(
@@ -948,9 +758,7 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                         SqlBuilder.isNotNull())
                 .and(
                         ClientConnectionRecordDynamicSqlSupport.clientVersionGranted,
-                        SqlBuilder.isNull())
-                .build()
-                .execute());
+                        SqlBuilder.isNull())));
     }
 
     @Override
@@ -983,12 +791,10 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
 
             deleteAllRelations(ids);
 
-            this.clientConnectionRecordMapper.deleteByExample()
+            this.clientConnectionRecordMapper.delete(c -> c
                     .where(
                             ClientConnectionRecordDynamicSqlSupport.id,
-                            SqlBuilder.isIn(ids))
-                    .build()
-                    .execute();
+                            SqlBuilder.isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.CLIENT_CONNECTION))
@@ -1002,10 +808,7 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     public Long numberOfConnectionsOfExam(final Long examId) {
         try {
             return clientConnectionRecordMapper
-                    .countByExample()
-                    .where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(examId))
-                    .build()
-                    .execute();
+                    .count(c -> c.where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(examId)));
         } catch (Exception e) {
             log.error("Failed to get number of connections for exam with id: {}", examId);
             return -1L;
@@ -1015,13 +818,10 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<Collection<ClientConnectionRecord>> getAllForUserSessionNameLike(String searchName) {
-        return Result.tryCatch(() -> {
-            return clientConnectionRecordMapper
-                    .selectByExample()
-                    .where(ClientConnectionRecordDynamicSqlSupport.examUserSessionId, SqlBuilder.isLike(Utils.toSQLWildcard(searchName)))
-                    .build()
-                    .execute();
-        });
+        return Result.tryCatch(() -> clientConnectionRecordMapper
+                .select(c -> c.where(
+                        ClientConnectionRecordDynamicSqlSupport.examUserSessionId,
+                        SqlBuilder.isLike(Utils.toSQLWildcard(searchName)))));
     }
 
     @Override
@@ -1033,11 +833,8 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
             }
 
             return clientConnectionRecordMapper
-                    .selectByExample()
-                    .where(ClientConnectionRecordDynamicSqlSupport.examId, isEqualTo(examId))
-                    .and(ClientConnectionRecordDynamicSqlSupport.connectionToken, isIn(connectionTokens))
-                    .build()
-                    .execute()
+                    .select(c -> c.where(ClientConnectionRecordDynamicSqlSupport.examId, isEqualTo(examId))
+                    .and(ClientConnectionRecordDynamicSqlSupport.connectionToken, isIn(connectionTokens)))
                     .stream()
                     .collect(Collectors.toMap(ClientConnectionRecord::getId, ClientConnectionRecord::getConnectionToken));
         });
@@ -1049,11 +846,8 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
         try {
 
             return clientConnectionRecordMapper
-                    .countByExample()
-                    .where(ClientConnectionRecordDynamicSqlSupport.examId, isEqualTo(screenProctoringGroup.examId))
-                    .and(ClientConnectionRecordDynamicSqlSupport.screenProctoringGroupId, isEqualTo(screenProctoringGroup.id))
-                    .build()
-                    .execute();
+                    .count(c -> c.where(ClientConnectionRecordDynamicSqlSupport.examId, isEqualTo(screenProctoringGroup.examId))
+                    .and(ClientConnectionRecordDynamicSqlSupport.screenProctoringGroupId, isEqualTo(screenProctoringGroup.id)));
 
         } catch (Exception e) {
             log.error(
@@ -1066,17 +860,10 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     }
 
     private Result<ClientConnectionRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-
-            final ClientConnectionRecord record = this.clientConnectionRecordMapper.selectByPrimaryKey(id);
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.clientConnectionRecordMapper.selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         entityType(),
-                        String.valueOf(id));
-            }
-
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     public static Result<ClientConnection> toDomainModel(final ClientConnectionRecord record) {
@@ -1114,12 +901,10 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     }
 
     private Result<Collection<EntityDependency>> allIdsOfInstitution(final EntityKey institutionKey) {
-        return Result.tryCatch(() -> this.clientConnectionRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.clientConnectionRecordMapper.select(c -> c
                 .where(
                         ClientConnectionRecordDynamicSqlSupport.institutionId,
-                        isEqualTo(Long.parseLong(institutionKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.parseLong(institutionKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         institutionKey,
@@ -1130,16 +915,14 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     }
 
     private Result<Collection<EntityDependency>> allIdsOfLmsSetup(final EntityKey lmsSetupKey) {
-        return Result.tryCatch(() -> this.clientConnectionRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.clientConnectionRecordMapper.select(c -> c
                 .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         ExamRecordDynamicSqlSupport.id,
-                        equalTo(ClientConnectionRecordDynamicSqlSupport.examId))
+                        isEqualTo(ClientConnectionRecordDynamicSqlSupport.examId))
                 .where(
                         ExamRecordDynamicSqlSupport.lmsSetupId,
-                        isEqualTo(Long.parseLong(lmsSetupKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.parseLong(lmsSetupKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         lmsSetupKey,
@@ -1150,16 +933,14 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     }
 
     private Result<Collection<EntityDependency>> allIdsOfUser(final EntityKey userKey) {
-        return Result.tryCatch(() -> this.clientConnectionRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.clientConnectionRecordMapper.select(c -> c
                 .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         ExamRecordDynamicSqlSupport.id,
-                        equalTo(ClientConnectionRecordDynamicSqlSupport.examId))
+                        isEqualTo(ClientConnectionRecordDynamicSqlSupport.examId))
                 .where(
                         ExamRecordDynamicSqlSupport.owner,
-                        isEqualTo(userKey.modelId))
-                .build()
-                .execute()
+                        isEqualTo(userKey.modelId)))
                 .stream()
                 .map(rec -> new EntityDependency(
                         userKey,
@@ -1170,12 +951,10 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
     }
 
     private Result<Collection<EntityDependency>> allIdsOfExam(final EntityKey examKey) {
-        return Result.tryCatch(() -> this.clientConnectionRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.clientConnectionRecordMapper.select(c -> c
                 .where(
                         ClientConnectionRecordDynamicSqlSupport.examId,
-                        isEqualTo(Long.parseLong(examKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.parseLong(examKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         examKey,
@@ -1194,68 +973,62 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
         return record.getConnectionToken();
     }
 
-    private Long clearConnecionTokenCache(final Long id) {
+    private void clearConnectionTokenCache(final Long id) {
 
         try {
 
             final ClientConnectionRecord rec = recordById(id)
                     .getOrThrow();
+            final Long examId = rec.getExamId();
 
-            this.cacheManager
-                    .getCache(CONNECTION_TOKENS_CACHE)
-                    .evictIfPresent(rec.getExamId());
+            if (examId == null) {
+                return;
+            }
+
+            final Cache cache = this.cacheManager.getCache(CONNECTION_TOKENS_CACHE);
+            if (cache != null) {
+                cache.evictIfPresent(examId);
+            }
 
         } catch (final Exception e) {
             log.error("Failed to clear connection token cache: ", e);
         }
-
-        return id;
     }
 
     private void deleteAllRelations(final List<Long> ids) {
         // delete all related client indicators
-        this.clientIndicatorRecordMapper.deleteByExample()
+        this.clientIndicatorRecordMapper.delete(c -> c
                 .where(
                         ClientIndicatorRecordDynamicSqlSupport.clientConnectionId,
-                        SqlBuilder.isIn(ids))
-                .build()
-                .execute();
+                        SqlBuilder.isIn(ids)));
 
         // delete all related client events
-        this.clientEventRecordMapper.deleteByExample()
+        this.clientEventRecordMapper.delete(c -> c
                 .where(
                         ClientEventRecordDynamicSqlSupport.clientConnectionId,
-                        SqlBuilder.isIn(ids))
-                .build()
-                .execute();
+                        SqlBuilder.isIn(ids)));
 
         // delete all related client notifications
-        this.clientNotificationRecordMapper.deleteByExample()
+        this.clientNotificationRecordMapper.delete(c -> c
                 .where(
                         ClientNotificationRecordDynamicSqlSupport.clientConnectionId,
-                        SqlBuilder.isIn(ids))
-                .build()
-                .execute();
+                        SqlBuilder.isIn(ids)));
 
         // then delete all related client instructions
-        final List<String> connectionTokens = this.clientConnectionRecordMapper.selectByExample()
+        final List<String> connectionTokens = this.clientConnectionRecordMapper.select(c -> c
                 .where(
                         ClientConnectionRecordDynamicSqlSupport.id,
-                        SqlBuilder.isIn(ids))
-                .build()
-                .execute()
+                        SqlBuilder.isIn(ids)))
                 .stream()
                 .map(ClientConnectionRecord::getConnectionToken)
                 .collect(Collectors.toList());
 
         if (!connectionTokens.isEmpty()) {
 
-            this.clientInstructionRecordMapper.deleteByExample()
+            this.clientInstructionRecordMapper.delete(c -> c
                     .where(
                             ClientInstructionRecordDynamicSqlSupport.connectionToken,
-                            SqlBuilder.isIn(connectionTokens))
-                    .build()
-                    .execute();
+                            SqlBuilder.isIn(connectionTokens)));
         }
     }
 
@@ -1265,13 +1038,9 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                 .map(ClientConnectionRecord::getId)
                 .collect(Collectors.toList());
 
-        UpdateDSL.updateWithMapper(
-                this.clientConnectionRecordMapper::update,
-                ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord)
+        this.clientConnectionRecordMapper.update(c -> c
                 .set(ClientConnectionRecordDynamicSqlSupport.remoteProctoringRoomUpdate).equalTo(0)
-                .where(ClientConnectionRecordDynamicSqlSupport.id, isIn(ids))
-                .build()
-                .execute();
+                .where(ClientConnectionRecordDynamicSqlSupport.id, isIn(ids)));
     }
 
 }

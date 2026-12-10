@@ -70,11 +70,11 @@ public class ClientGroupDAOImpl implements ClientGroupDAO {
             final Predicate<ClientGroup> predicate) {
 
         return Result.tryCatch(() -> this.clientGroupRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         ExamRecordDynamicSqlSupport.id,
-                        SqlBuilder.equalTo(ClientGroupRecordDynamicSqlSupport.examId))
+                        SqlBuilder.isEqualTo(ClientGroupRecordDynamicSqlSupport.examId))
                 .where(
                         ExamRecordDynamicSqlSupport.institutionId,
                         isEqualToWhenPresent(filterMap.getInstitutionId()))
@@ -83,9 +83,7 @@ public class ClientGroupDAOImpl implements ClientGroupDAO {
                         isEqualToWhenPresent(filterMap.getLong(ClientGroup.FILTER_ATTR_EXAM_ID)))
                 .and(
                         ClientGroupRecordDynamicSqlSupport.name,
-                        isLikeWhenPresent(filterMap.getString(ClientGroup.FILTER_ATTR_NAME)))
-                .build()
-                .execute()
+                        isLikeWhenPresent(filterMap.getString(ClientGroup.FILTER_ATTR_NAME))))
                 .stream()
                 .map(this::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -103,10 +101,7 @@ public class ClientGroupDAOImpl implements ClientGroupDAO {
             }
 
             return this.clientGroupRecordMapper
-                    .selectByExample()
-                    .where(ClientGroupRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+                    .select(c -> c.where(ClientGroupRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -151,7 +146,10 @@ public class ClientGroupDAOImpl implements ClientGroupDAO {
                     data.getData());
 
             this.clientGroupRecordMapper.updateByPrimaryKeySelective(newRecord);
-            return this.clientGroupRecordMapper.selectByPrimaryKey(data.id);
+            return this.clientGroupRecordMapper.selectByPrimaryKey(data.id)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.CLIENT_GROUP,
+                            String.valueOf(data.id)));
         })
                 .flatMap(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -169,10 +167,7 @@ public class ClientGroupDAOImpl implements ClientGroupDAO {
 
             // then delete all client groups
             this.clientGroupRecordMapper
-                    .deleteByExample()
-                    .where(ClientGroupRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+                    .delete(c -> c.where(ClientGroupRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.CLIENT_GROUP))
@@ -184,10 +179,7 @@ public class ClientGroupDAOImpl implements ClientGroupDAO {
     @Transactional(readOnly = true)
     public Result<Collection<ClientGroup>> allForExam(final Long examId) {
         return Result.tryCatch(() -> this.clientGroupRecordMapper
-                .selectByExample()
-                .where(ClientGroupRecordDynamicSqlSupport.examId, isEqualTo(examId))
-                .build()
-                .execute()
+                .select(c -> c.where(ClientGroupRecordDynamicSqlSupport.examId, isEqualTo(examId)))
                 .stream()
                 .map(this::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -234,11 +226,8 @@ public class ClientGroupDAOImpl implements ClientGroupDAO {
             }
 
             // delete all client groups
-            Integer execute = this.clientGroupRecordMapper
-                    .deleteByExample()
-                    .where(ClientGroupRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            int execute = this.clientGroupRecordMapper
+                    .delete(c -> c.where(ClientGroupRecordDynamicSqlSupport.id, isIn(ids)));
 
             log.info("Deleted {} client groups of exam: {}", execute, examId);
 
@@ -252,16 +241,14 @@ public class ClientGroupDAOImpl implements ClientGroupDAO {
 
     private Result<Collection<EntityDependency>> allIdsOfInstitution(final EntityKey institutionKey) {
         return Result.tryCatch(() -> this.clientGroupRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         ExamRecordDynamicSqlSupport.id,
-                        equalTo(ClientGroupRecordDynamicSqlSupport.examId))
+                        isEqualTo(ClientGroupRecordDynamicSqlSupport.examId))
                 .where(
                         ExamRecordDynamicSqlSupport.institutionId,
-                        isEqualTo(Long.parseLong(institutionKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.parseLong(institutionKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         institutionKey,
@@ -273,16 +260,14 @@ public class ClientGroupDAOImpl implements ClientGroupDAO {
 
     private Result<Collection<EntityDependency>> allIdsOfLmsSetup(final EntityKey lmsSetupKey) {
         return Result.tryCatch(() -> this.clientGroupRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         ExamRecordDynamicSqlSupport.id,
-                        equalTo(ClientGroupRecordDynamicSqlSupport.examId))
+                        isEqualTo(ClientGroupRecordDynamicSqlSupport.examId))
                 .where(
                         ExamRecordDynamicSqlSupport.lmsSetupId,
-                        isEqualTo(Long.parseLong(lmsSetupKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.parseLong(lmsSetupKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         lmsSetupKey,
@@ -294,16 +279,14 @@ public class ClientGroupDAOImpl implements ClientGroupDAO {
 
     private Result<Collection<EntityDependency>> allIdsOfUser(final EntityKey userKey) {
         return Result.tryCatch(() -> this.clientGroupRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         ExamRecordDynamicSqlSupport.id,
-                        equalTo(ClientGroupRecordDynamicSqlSupport.examId))
+                        isEqualTo(ClientGroupRecordDynamicSqlSupport.examId))
                 .where(
                         ExamRecordDynamicSqlSupport.owner,
-                        isEqualTo(userKey.modelId))
-                .build()
-                .execute()
+                        isEqualTo(userKey.modelId)))
                 .stream()
                 .map(rec -> new EntityDependency(
                         userKey,
@@ -315,12 +298,9 @@ public class ClientGroupDAOImpl implements ClientGroupDAO {
 
     private Result<Collection<EntityDependency>> allIdsOfExam(final EntityKey examKey) {
         return Result.tryCatch(() -> this.clientGroupRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ClientGroupRecordDynamicSqlSupport.examId,
-                        isEqualTo(Long.parseLong(examKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.parseLong(examKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         examKey,
@@ -331,30 +311,20 @@ public class ClientGroupDAOImpl implements ClientGroupDAO {
     }
 
     private Result<ClientGroupRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-
-            final ClientGroupRecord record = this.clientGroupRecordMapper
-                    .selectByPrimaryKey(id);
-
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.clientGroupRecordMapper
+                .selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         entityType(),
-                        String.valueOf(id));
-            }
-
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     private Result<ClientGroup> toDomainModel(final ClientGroupRecord record) {
         return Result.tryCatch(() -> {
 
             // Check if the client group is also used as screen proctoring group
-            final boolean isSPSGroup = screenProctoringGroopRecordMapper.countByExample()
+            final boolean isSPSGroup = screenProctoringGroopRecordMapper.count(c -> c
                     .where(ScreenProctoringGroopRecordDynamicSqlSupport.examId, isEqualTo(record.getExamId()))
-                    .and(ScreenProctoringGroopRecordDynamicSqlSupport.sebGroupId, isEqualTo(record.getId()))
-                    .build()
-                    .execute() > 0;
+                    .and(ScreenProctoringGroopRecordDynamicSqlSupport.sebGroupId, isEqualTo(record.getId()))) > 0;
             
             return new ClientGroup(
                     record.getId(),

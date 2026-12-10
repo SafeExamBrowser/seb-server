@@ -179,7 +179,7 @@ public class ClientConnectionController extends ReadonlyEntityController<ClientC
                     pageNumber,
                     pageSize,
                     sort,
-                    getSQLTableOfEntity().tableNameAtRuntime(),
+                    getSQLTableOfEntity().tableName(),
                     () -> getAllData(filterMap))
                     .getOrThrow();
         }

@@ -74,10 +74,8 @@ public class OrientationDAOImpl implements OrientationDAO {
                 return Collections.emptyList();
             }
 
-            return this.orientationRecordMapper.selectByExample()
-                    .where(OrientationRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.orientationRecordMapper.select(c -> c
+                    .where(OrientationRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(OrientationDAOImpl::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -92,8 +90,7 @@ public class OrientationDAOImpl implements OrientationDAO {
             final Predicate<Orientation> predicate) {
 
         return Result.tryCatch(() -> this.orientationRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         OrientationRecordDynamicSqlSupport.templateId,
                         // Note set this always to 0 for 3.0 (no different orientations anymore)
                         SqlBuilder.isEqualToWhenPresent(0L))
@@ -105,9 +102,7 @@ public class OrientationDAOImpl implements OrientationDAO {
                         SqlBuilder.isEqualToWhenPresent(filterMap.getOrientationViewId()))
                 .and(
                         OrientationRecordDynamicSqlSupport.groupId,
-                        SqlBuilder.isEqualToWhenPresent(filterMap.getOrientationGroupId()))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualToWhenPresent(filterMap.getOrientationGroupId())))
                 .stream()
                 .map(OrientationDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -157,7 +152,10 @@ public class OrientationDAOImpl implements OrientationDAO {
                     data.title.name());
 
             this.orientationRecordMapper.updateByPrimaryKeySelective(newRecord);
-            return this.orientationRecordMapper.selectByPrimaryKey(data.id);
+            return this.orientationRecordMapper.selectByPrimaryKey(data.id)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.ORIENTATION,
+                            String.valueOf(data.id)));
         })
                 .flatMap(OrientationDAOImpl::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -171,12 +169,9 @@ public class OrientationDAOImpl implements OrientationDAO {
 
         return Result.tryCatch(() -> {
             this.orientationRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             OrientationRecordDynamicSqlSupport.templateId,
-                            SqlBuilder.isEqualTo(ConfigurationNode.DEFAULT_TEMPLATE_ID))
-                    .build()
-                    .execute()
+                            SqlBuilder.isEqualTo(ConfigurationNode.DEFAULT_TEMPLATE_ID)))
                     .forEach(record -> createNew(new Orientation(
                             null,
                             record.getConfigAttributeId(),
@@ -199,13 +194,10 @@ public class OrientationDAOImpl implements OrientationDAO {
     @Transactional(readOnly = true)
     public Result<Collection<Orientation>> getAllOfTemplate(final Long templateId) {
         return Result.tryCatch(() -> this.orientationRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         OrientationRecordDynamicSqlSupport.templateId,
                         // Note set this always to 0 for 3.0 (no different orientations anymore)
-                        SqlBuilder.isEqualTo(0L))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualTo(0L)))
                 .stream()
                 .map(OrientationDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -216,16 +208,13 @@ public class OrientationDAOImpl implements OrientationDAO {
     @Transactional(readOnly = true)
     public Result<Orientation> getAttributeOfTemplate(final Long templateId, final Long attributeId) {
         return Result.tryCatch(() -> this.orientationRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         OrientationRecordDynamicSqlSupport.templateId,
                         // Note set this always to 0 for 3.0 (no different orientations anymore)
                         SqlBuilder.isEqualTo(0L))
                 .and(
                         OrientationRecordDynamicSqlSupport.configAttributeId,
-                        SqlBuilder.isEqualTo(attributeId))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualTo(attributeId)))
                 .stream()
                 .map(OrientationDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -241,16 +230,13 @@ public class OrientationDAOImpl implements OrientationDAO {
             }
             
             return this.orientationRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             OrientationRecordDynamicSqlSupport.templateId,
                             // Note set this always to 0 for 3.0 (no different orientations anymore)
                             SqlBuilder.isEqualTo(0L))
                     .and(
                             OrientationRecordDynamicSqlSupport.viewId,
-                            SqlBuilder.isEqualTo(viewType.viewId))
-                    .build()
-                    .execute()
+                            SqlBuilder.isEqualTo(viewType.viewId)))
                     .stream()
                     .map(OrientationRecord::getConfigAttributeId)
                     .collect(Collectors.toSet());
@@ -267,10 +253,8 @@ public class OrientationDAOImpl implements OrientationDAO {
                 return Collections.emptyList();
             }
 
-            this.orientationRecordMapper.deleteByExample()
-                    .where(OrientationRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.orientationRecordMapper.delete(c -> c
+                    .where(OrientationRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.ORIENTATION))
@@ -288,10 +272,8 @@ public class OrientationDAOImpl implements OrientationDAO {
                     .build()
                     .execute();
 
-            this.orientationRecordMapper.deleteByExample()
-                    .where(OrientationRecordDynamicSqlSupport.templateId, isEqualTo(templateId))
-                    .build()
-                    .execute();
+            this.orientationRecordMapper.delete(c -> c
+                    .where(OrientationRecordDynamicSqlSupport.templateId, isEqualTo(templateId)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.ORIENTATION))
@@ -300,15 +282,10 @@ public class OrientationDAOImpl implements OrientationDAO {
     }
 
     private Result<OrientationRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-            final OrientationRecord record = this.orientationRecordMapper.selectByPrimaryKey(id);
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.orientationRecordMapper.selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         EntityType.ORIENTATION,
-                        String.valueOf(id));
-            }
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     private static Result<Orientation> toDomainModel(final OrientationRecord record) {

@@ -29,7 +29,6 @@ import ch.ethz.seb.sebserver.gbl.api.EntityType;
 import ch.ethz.seb.sebserver.gbl.model.EntityKey;
 import ch.ethz.seb.sebserver.gbl.model.institution.SecurityKey;
 import ch.ethz.seb.sebserver.gbl.model.institution.SecurityKey.KeyType;
-import ch.ethz.seb.sebserver.gbl.util.Cryptor;
 import ch.ethz.seb.sebserver.gbl.util.Result;
 import ch.ethz.seb.sebserver.gbl.util.Utils;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.SecurityKeyRegistryRecordDynamicSqlSupport;
@@ -37,6 +36,7 @@ import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.SecurityKeyRegist
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.SecurityKeyRegistryRecord;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.DAOLoggingSupport;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.FilterMap;
+import ch.ethz.seb.sebserver.webservice.servicelayer.dao.ResourceNotFoundException;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.SecurityKeyRegistryDAO;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.TransactionHandler;
 
@@ -47,8 +47,7 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
     private final SecurityKeyRegistryRecordMapper securityKeyRegistryRecordMapper;
 
     public SecurityKeyRegistryDAOImpl(
-            final SecurityKeyRegistryRecordMapper securityKeyRegistryRecordMapper,
-            final Cryptor cryptor) {
+            final SecurityKeyRegistryRecordMapper securityKeyRegistryRecordMapper) {
 
         this.securityKeyRegistryRecordMapper = securityKeyRegistryRecordMapper;
     }
@@ -72,8 +71,7 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
             final Predicate<SecurityKey> predicate) {
 
         return Result.tryCatch(() -> this.securityKeyRegistryRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         SecurityKeyRegistryRecordDynamicSqlSupport.institutionId,
                         SqlBuilder.isEqualToWhenPresent(filterMap.getLong(SecurityKey.FILTER_ATTR_INSTITUTION)))
                 .and(
@@ -88,9 +86,7 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
                         SqlBuilder.isEqualToWhenPresent(filterMap.getString(SecurityKey.FILTER_ATTR_KEY_TYPE)))
                 .and(
                         SecurityKeyRegistryRecordDynamicSqlSupport.tag,
-                        SqlBuilder.isEqualToWhenPresent(filterMap.getString(SecurityKey.FILTER_ATTR_TAG)))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualToWhenPresent(filterMap.getString(SecurityKey.FILTER_ATTR_TAG))))
                 .stream()
                 .map(this::toDomainModelStream)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -109,10 +105,7 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
             }
 
             return this.securityKeyRegistryRecordMapper
-                    .selectByExample()
-                    .where(SecurityKeyRegistryRecordDynamicSqlSupport.id, SqlBuilder.isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+                    .select(c -> c.where(SecurityKeyRegistryRecordDynamicSqlSupport.id, SqlBuilder.isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModelStream)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -149,7 +142,7 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
         return Result.tryCatch(() -> {
 
             final SecurityKeyRegistryRecord newRecord = new SecurityKeyRegistryRecord(
-                    null,
+                    data.id,
                     data.institutionId,
                     Utils.getEnumName(data.keyType),
                     Utils.toString(data.key),
@@ -158,7 +151,10 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
                     data.examTemplateId);
 
             this.securityKeyRegistryRecordMapper.updateByPrimaryKeySelective(newRecord);
-            return this.securityKeyRegistryRecordMapper.selectByPrimaryKey(data.id);
+            return this.securityKeyRegistryRecordMapper.selectByPrimaryKey(data.id)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.SEB_SECURITY_KEY_REGISTRY,
+                            String.valueOf(data.id)));
         })
                 .map(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -174,10 +170,8 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
                 return Collections.emptyList();
             }
 
-            this.securityKeyRegistryRecordMapper.deleteByExample()
-                    .where(SecurityKeyRegistryRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.securityKeyRegistryRecordMapper.delete(c -> c
+                    .where(SecurityKeyRegistryRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.SEB_SECURITY_KEY_REGISTRY))
@@ -192,14 +186,12 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
                 .map(rec -> {
 
                     // first check if there is already an entry
-                    final Long execute = this.securityKeyRegistryRecordMapper
-                            .countByExample()
-                            .where(SecurityKeyRegistryRecordDynamicSqlSupport.examId, isEqualTo(examId))
-                            .and(SecurityKeyRegistryRecordDynamicSqlSupport.keyValue, isEqualTo(rec.getKeyValue()))
-                            .build()
-                            .execute();
+                    final long execute = this.securityKeyRegistryRecordMapper
+                            .count(c -> c
+                                    .where(SecurityKeyRegistryRecordDynamicSqlSupport.examId, isEqualTo(examId))
+                                    .and(SecurityKeyRegistryRecordDynamicSqlSupport.keyValue, isEqualTo(rec.getKeyValue())));
 
-                    if (execute != null && execute > 0) {
+                    if (execute > 0) {
                         return rec;
                     }
 
@@ -227,14 +219,12 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
                 .map(rec -> {
 
                     // first check if there is already an entry
-                    final Long execute = this.securityKeyRegistryRecordMapper
-                            .countByExample()
-                            .where(SecurityKeyRegistryRecordDynamicSqlSupport.examTemplateId, isEqualTo(examTemplateId))
-                            .and(SecurityKeyRegistryRecordDynamicSqlSupport.keyValue, isEqualTo(rec.getKeyValue()))
-                            .build()
-                            .execute();
+                    final long execute = this.securityKeyRegistryRecordMapper
+                            .count(c -> c
+                                    .where(SecurityKeyRegistryRecordDynamicSqlSupport.examTemplateId, isEqualTo(examTemplateId))
+                                    .and(SecurityKeyRegistryRecordDynamicSqlSupport.keyValue, isEqualTo(rec.getKeyValue())));
 
-                    if (execute != null && execute > 0) {
+                    if (execute > 0) {
                         return rec;
                     }
 
@@ -261,8 +251,7 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
         return Result.tryCatch(() -> {
 
             final List<SecurityKey> resultGlobal = this.securityKeyRegistryRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             SecurityKeyRegistryRecordDynamicSqlSupport.institutionId,
                             SqlBuilder.isEqualTo(institutionId))
                     .and(
@@ -270,9 +259,7 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
                             isEqualToWhenPresent((type == null) ? null : type.name()))
                     .and(
                             SecurityKeyRegistryRecordDynamicSqlSupport.examId,
-                            isNull())
-                    .build()
-                    .execute()
+                            isNull()))
                     .stream()
                     .map(this::toDomainModelStream)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -280,8 +267,7 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
 
             if (examId != null) {
                 final List<SecurityKey> ResultsForExam = this.securityKeyRegistryRecordMapper
-                        .selectByExample()
-                        .where(
+                        .select(c -> c.where(
                                 SecurityKeyRegistryRecordDynamicSqlSupport.institutionId,
                                 SqlBuilder.isEqualTo(institutionId))
                         .and(
@@ -289,9 +275,7 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
                                 isEqualTo(examId))
                         .and(
                                 SecurityKeyRegistryRecordDynamicSqlSupport.keyType,
-                                isEqualToWhenPresent((type == null) ? null : type.name()))
-                        .build()
-                        .execute()
+                                isEqualToWhenPresent((type == null) ? null : type.name())))
                         .stream()
                         .map(this::toDomainModelStream)
                         .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -321,8 +305,7 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
         return Result.tryCatch(() -> {
             final String signature = String.valueOf(key.key);
             return this.securityKeyRegistryRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             SecurityKeyRegistryRecordDynamicSqlSupport.institutionId,
                             SqlBuilder.isEqualTo(key.institutionId))
                     .and(
@@ -330,9 +313,7 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
                             isEqualToWhenPresent(key.examId))
                     .and(
                             SecurityKeyRegistryRecordDynamicSqlSupport.keyType,
-                            isEqualToWhenPresent((key.keyType == null) ? null : key.keyType.name()))
-                    .build()
-                    .execute()
+                            isEqualToWhenPresent((key.keyType == null) ? null : key.keyType.name())))
                     .stream()
                     .filter(other -> Utils.isEqualsWithEmptyCheck(signature, other.getKeyValue()))
                     .findFirst()
@@ -345,10 +326,8 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
     public void notifyExamDeletion(final ExamDeletionEvent event) {
         try {
 
-            final Integer deleted = this.securityKeyRegistryRecordMapper.deleteByExample()
-                    .where(SecurityKeyRegistryRecordDynamicSqlSupport.examId, SqlBuilder.isIn(event.ids))
-                    .build()
-                    .execute();
+            final int deleted = this.securityKeyRegistryRecordMapper.delete(c -> c
+                    .where(SecurityKeyRegistryRecordDynamicSqlSupport.examId, SqlBuilder.isIn(event.ids)));
 
             if (log.isDebugEnabled()) {
                 log.debug("Deleted {} records for exams: {}", deleted, event.ids);
@@ -363,10 +342,8 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
     public void notifyExamTemplateDeletion(final ExamTemplateDeletionEvent event) {
         try {
 
-            final Integer deleted = this.securityKeyRegistryRecordMapper.deleteByExample()
-                    .where(SecurityKeyRegistryRecordDynamicSqlSupport.examTemplateId, SqlBuilder.isIn(event.ids))
-                    .build()
-                    .execute();
+            final int deleted = this.securityKeyRegistryRecordMapper.delete(c -> c
+                    .where(SecurityKeyRegistryRecordDynamicSqlSupport.examTemplateId, SqlBuilder.isIn(event.ids)));
 
             if (log.isDebugEnabled()) {
                 log.debug("Deleted {} records for exam templates: {}", deleted, event.ids);
@@ -378,7 +355,10 @@ public class SecurityKeyRegistryDAOImpl implements SecurityKeyRegistryDAO {
     }
 
     private Result<SecurityKeyRegistryRecord> recordByPK(final Long pk) {
-        return Result.tryCatch(() -> this.securityKeyRegistryRecordMapper.selectByPrimaryKey(pk));
+        return Result.tryCatch(() -> this.securityKeyRegistryRecordMapper.selectByPrimaryKey(pk)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        EntityType.SEB_SECURITY_KEY_REGISTRY,
+                        String.valueOf(pk))));
     }
 
     private Result<SecurityKey> toDomainModelStream(final SecurityKeyRegistryRecord rec) {

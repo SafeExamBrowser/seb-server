@@ -91,7 +91,7 @@ public class CertificateDAOImpl implements CertificateDAO {
     public Result<Certificate> getCertificate(final Long institutionId, final String alias) {
         return getCertificates(institutionId)
                 .map(certs -> {
-                    if (!certs.aliases.contains(alias)) {
+                    if (certs.keyStore == null || !certs.aliases.contains(alias)) {
                         throw new ResourceNotFoundException(EntityType.CERTIFICATE, alias);
                     }
                     return certs.keyStore.engineGetCertificate(alias);
@@ -211,10 +211,8 @@ public class CertificateDAOImpl implements CertificateDAO {
                 return Collections.emptyList();
             }
 
-            this.certificateRecordMapper.deleteByExample()
-                    .where(CertificateRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.certificateRecordMapper.delete(c -> c
+                    .where(CertificateRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.CERTIFICATE))
@@ -261,6 +259,10 @@ public class CertificateDAOImpl implements CertificateDAO {
             final Certificates certificates,
             final X509Certificate cert) {
 
+        if (certificates.keyStore == null) {
+            throw new IllegalArgumentException("certificates.keyStore is null");
+        }
+
         // KeyUsage ::= BIT STRING {
         //     digitalSignature        (0),
         //     nonRepudiation          (1),
@@ -292,6 +294,8 @@ public class CertificateDAOImpl implements CertificateDAO {
         } else {
             result.add(CertificateType.DIGITAL_SIGNATURE);
         }
+
+
 
         final String alias = certificates.keyStore.engineGetCertificateAlias(cert);
         if (this.cryptor.getPrivateKey(certificates.keyStore, alias).hasValue()) {
@@ -448,10 +452,8 @@ public class CertificateDAOImpl implements CertificateDAO {
 
     private Result<CertificateRecord> getCertificatesFromPersistent(final Long institutionId) {
         return Result.tryCatch(() -> {
-            final List<CertificateRecord> result = this.certificateRecordMapper.selectByExample()
-                    .where(CertificateRecordDynamicSqlSupport.institutionId, SqlBuilder.isEqualTo(institutionId))
-                    .build()
-                    .execute();
+            final List<CertificateRecord> result = this.certificateRecordMapper.select(c -> c
+                    .where(CertificateRecordDynamicSqlSupport.institutionId, SqlBuilder.isEqualTo(institutionId)));
 
             if (result != null && !result.isEmpty()) {
                 return result.getFirst();
@@ -475,11 +477,9 @@ public class CertificateDAOImpl implements CertificateDAO {
     }
 
     private Result<Collection<EntityDependency>> allIdsOfInstitution(final EntityKey institutionKey) {
-        return Result.tryCatch(() -> this.certificateRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.certificateRecordMapper.select(c -> c
                 .where(CertificateRecordDynamicSqlSupport.institutionId,
-                        isEqualTo(Long.valueOf(institutionKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.valueOf(institutionKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         institutionKey,

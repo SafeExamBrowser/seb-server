@@ -61,10 +61,7 @@ public class SebVdiConnectionTest extends ExamAPIIntegrationTester {
 
         // check correct stored
         final List<ClientConnectionRecord> records = this.clientConnectionRecordMapper
-                .selectByExample()
-                .where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(2L))
-                .build()
-                .execute();
+                .select(c -> c.where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(2L)));
 
         assertTrue(records.size() == 1);
         final ClientConnectionRecord clientConnectionRecord = records.get(0);

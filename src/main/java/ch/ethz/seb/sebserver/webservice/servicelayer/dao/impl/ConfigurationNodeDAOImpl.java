@@ -11,7 +11,6 @@ package ch.ethz.seb.sebserver.webservice.servicelayer.dao.impl;
 import static ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ConfigurationNodeRecordDynamicSqlSupport.*;
 import static ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ConfigurationNodeRecordDynamicSqlSupport.id;
 import static ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ExamTemplateRecordDynamicSqlSupport.configurationTemplateId;
-import static ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ExamTemplateRecordDynamicSqlSupport.examTemplateRecord;
 import static org.mybatis.dynamic.sql.SqlBuilder.*;
 
 import java.util.ArrayList;
@@ -29,9 +28,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
+import org.mybatis.dynamic.sql.dsl.SelectDSL;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,7 +44,6 @@ import ch.ethz.seb.sebserver.gbl.model.sebconfig.ConfigurationNode.Configuration
 import ch.ethz.seb.sebserver.gbl.model.sebconfig.ConfigurationNode.ConfigurationType;
 import ch.ethz.seb.sebserver.gbl.util.Result;
 import ch.ethz.seb.sebserver.gbl.util.Utils;
-import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ConfigurationAttributeRecordMapper;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ConfigurationNodeRecordDynamicSqlSupport;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ConfigurationNodeRecordMapper;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ConfigurationRecordDynamicSqlSupport;
@@ -87,7 +83,6 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
             final ConfigurationRecordMapper configurationRecordMapper,
             final ConfigurationNodeRecordMapper configurationNodeRecordMapper,
             final ConfigurationValueRecordMapper configurationValueRecordMapper,
-            final ConfigurationAttributeRecordMapper configurationAttributeRecordMapper,
             final ConfigurationDAOBatchService ConfigurationDAOBatchService,
             final ExamTemplateRecordMapper examTemplateRecordMapper,
             final ViewRecordMapper viewRecordMapper,
@@ -126,10 +121,7 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
             }
 
             return this.configurationNodeRecordMapper
-                    .selectByExample()
-                    .where(ConfigurationNodeRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+                    .select(c -> c.where(ConfigurationNodeRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -143,19 +135,17 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
             final FilterMap filterMap,
             final Predicate<ConfigurationNode> predicate) {
 
-        return Result.tryCatch(() -> {
-            final QueryExpressionDSL<MyBatis3SelectModelAdapter<List<ConfigurationNodeRecord>>>.QueryExpressionWhereBuilder whereClause =
+        return Result.tryCatch(() -> this.configurationNodeRecordMapper.select(c -> {
+            final SelectDSL.QueryExpressionWhereBuilder whereClause =
                     (filterMap.getBoolean(FilterMap.ATTR_ADD_INSITUTION_JOIN))
-                            ? this.configurationNodeRecordMapper
-                                    .selectByExample()
+                            ? c
                                     .join(InstitutionRecordDynamicSqlSupport.institutionRecord)
                                     .on(InstitutionRecordDynamicSqlSupport.id,
-                                            SqlBuilder.equalTo(ConfigurationNodeRecordDynamicSqlSupport.institutionId))
+                                            SqlBuilder.isEqualTo(ConfigurationNodeRecordDynamicSqlSupport.institutionId))
                                     .where(
                                             ConfigurationNodeRecordDynamicSqlSupport.institutionId,
                                             SqlBuilder.isEqualToWhenPresent(filterMap.getInstitutionId()))
-                            : this.configurationNodeRecordMapper
-                                    .selectByExample()
+                            : c
                                     .where(
                                             ConfigurationNodeRecordDynamicSqlSupport.institutionId,
                                             SqlBuilder.isEqualToWhenPresent(filterMap.getInstitutionId()));
@@ -185,15 +175,13 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
                         SqlBuilder.isEqualToWhenPresent(filterMap.getConfigNodeStatus()));
             }
 
-            return whereClause
-                    .build()
-                    .execute()
-                    .stream()
-                    .map(this::toDomainModel)
-                    .flatMap(DAOLoggingSupport::logAndSkipOnError)
-                    .filter(predicate)
-                    .collect(Collectors.toList());
-        });
+            return whereClause;
+        })
+                .stream()
+                .map(this::toDomainModel)
+                .flatMap(DAOLoggingSupport::logAndSkipOnError)
+                .filter(predicate)
+                .collect(Collectors.toList()));
     }
 
     @Override
@@ -248,7 +236,10 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
                             this.daoUserService.getCurrentUserUUID());
 
                     this.configurationNodeRecordMapper.updateByPrimaryKeySelective(newRecord);
-                    return this.configurationNodeRecordMapper.selectByPrimaryKey(data.id);
+                    return this.configurationNodeRecordMapper.selectByPrimaryKey(data.id)
+                            .orElseThrow(() -> new ResourceNotFoundException(
+                                    EntityType.CONFIGURATION_NODE,
+                                    String.valueOf(data.id)));
                 })
                 .flatMap(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -299,7 +290,10 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
                     this.daoUserService.getCurrentUserUUID());
 
             this.configurationNodeRecordMapper.updateByPrimaryKeySelective(newRecord);
-            return this.configurationNodeRecordMapper.selectByPrimaryKey(newRecord.getId());
+            return this.configurationNodeRecordMapper.selectByPrimaryKey(newRecord.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.CONFIGURATION_NODE,
+                            String.valueOf(newRecord.getId())));
 
          })
                 .flatMap(this::toDomainModel)
@@ -310,10 +304,7 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
     @Transactional(readOnly = true)
     public Result<Collection<ConfigurationNodeRecord>> getAllTemporary() {
         return Result.tryCatch(() -> this.configurationNodeRecordMapper
-                .selectByExample()
-                .where(ConfigurationNodeRecordDynamicSqlSupport.name, isLike(Utils.toSQLWildcard(TEMPORARY_TEMPLATE_PREFIX)))
-                .build()
-                .execute()
+                .select(c -> c.where(ConfigurationNodeRecordDynamicSqlSupport.name, isLike(Utils.toSQLWildcard(TEMPORARY_TEMPLATE_PREFIX))))
         );
     }
 
@@ -323,12 +314,10 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
 
         try {
 
-            UpdateDSL.updateWithMapper(configurationNodeRecordMapper::update, configurationNodeRecord)
+            configurationNodeRecordMapper.update(c -> c
                     .set(lastUpdateTime).equalTo(Utils.getMillisecondsNow())
                     .set(lastUpdateUser).equalToWhenPresent(daoUserService.getCurrentUserUUID())
-                    .where(id, isEqualTo(configuration.configurationNodeId))
-                    .build()
-                    .execute();
+                    .where(id, isEqualTo(configuration.configurationNodeId)));
 
         } catch (Exception e) {
             log.warn("Failed to update configuration node date for {}", configuration.configurationNodeId);
@@ -358,25 +347,19 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
             if (!configurationIds.isEmpty()) {
 
                 // delete all ConfigurationValue's that belongs to the Configuration's to delete
-                this.configurationValueRecordMapper.deleteByExample()
-                        .where(ConfigurationValueRecordDynamicSqlSupport.configurationId, isIn(configurationIds))
-                        .build()
-                        .execute();
+                this.configurationValueRecordMapper.delete(c -> c
+                        .where(ConfigurationValueRecordDynamicSqlSupport.configurationId, isIn(configurationIds)));
 
                 // delete all Configuration's
-                this.configurationRecordMapper.deleteByExample()
-                        .where(ConfigurationRecordDynamicSqlSupport.id, isIn(configurationIds))
-                        .build()
-                        .execute();
+                this.configurationRecordMapper.delete(c -> c
+                        .where(ConfigurationRecordDynamicSqlSupport.id, isIn(configurationIds)));
             }
 
             handleConfigTemplateDeletion(ids);
 
             // and finally delete the requested ConfigurationNode's
-            this.configurationNodeRecordMapper.deleteByExample()
-                    .where(ConfigurationNodeRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.configurationNodeRecordMapper.delete(c -> c
+                    .where(ConfigurationNodeRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.CONFIGURATION_NODE))
@@ -398,39 +381,29 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
         }
 
         // delete all related views and orientations
-        this.orientationRecordMapper.deleteByExample()
-                .where(OrientationRecordDynamicSqlSupport.templateId, isIn(templatesIds))
-                .build()
-                .execute();
-        this.viewRecordMapper.deleteByExample()
-                .where(ViewRecordDynamicSqlSupport.templateId, isIn(templatesIds))
-                .build()
-                .execute();
+        this.orientationRecordMapper.delete(c -> c
+                .where(OrientationRecordDynamicSqlSupport.templateId, isIn(templatesIds)));
+        this.viewRecordMapper.delete(c -> c
+                .where(ViewRecordDynamicSqlSupport.templateId, isIn(templatesIds)));
 
         // update all config nodes that uses one of the templates
-        this.configurationNodeRecordMapper.updateByExampleSelective(
-                new ConfigurationNodeRecord(null, null, 0L, null, null, null, null, null,
-                        Utils.getMillisecondsNow(),
-                        this.daoUserService.getCurrentUserUUID()))
-                .where(ConfigurationNodeRecordDynamicSqlSupport.templateId, isIn(configurationIds))
-                .build()
-                .execute();
+        final ConfigurationNodeRecord updateRecord = new ConfigurationNodeRecord(null, null, 0L, null, null, null, null, null,
+                Utils.getMillisecondsNow(),
+                this.daoUserService.getCurrentUserUUID());
+        this.configurationNodeRecordMapper.update(c -> ConfigurationNodeRecordMapper.updateSelectiveColumns(updateRecord, c)
+                .where(ConfigurationNodeRecordDynamicSqlSupport.templateId, isIn(configurationIds)));
 
         // update all examTemplates that uses one of the templates
-        UpdateDSL.updateWithMapper(this.examTemplateRecordMapper::update, examTemplateRecord)
+        this.examTemplateRecordMapper.update(c -> c
                 .set(configurationTemplateId).equalToNull()
-                .where(ExamTemplateRecordDynamicSqlSupport.configurationTemplateId, isIn(configurationIds))
-                .build()
-                .execute();
+                .where(ExamTemplateRecordDynamicSqlSupport.configurationTemplateId, isIn(configurationIds)));
     }
 
     private Result<Collection<EntityDependency>> allIdsOfInstitution(final EntityKey institutionKey) {
-        return Result.tryCatch(() -> this.configurationNodeRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.configurationNodeRecordMapper.select(c -> c
                 .where(
                         ConfigurationNodeRecordDynamicSqlSupport.institutionId,
-                        isEqualTo(Long.valueOf(institutionKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.valueOf(institutionKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         institutionKey,
@@ -441,12 +414,10 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
     }
 
     private Result<Collection<EntityDependency>> allIdsOfUser(final EntityKey userKey) {
-        return Result.tryCatch(() -> this.configurationNodeRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.configurationNodeRecordMapper.select(c -> c
                 .where(
                         ConfigurationNodeRecordDynamicSqlSupport.owner,
-                        isEqualTo(userKey.modelId))
-                .build()
-                .execute()
+                        isEqualTo(userKey.modelId)))
                 .stream()
                 .map(rec -> new EntityDependency(
                         userKey,
@@ -457,21 +428,17 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
     }
 
     private Result<ConfigurationNodeRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-            final ConfigurationNodeRecord record = this.configurationNodeRecordMapper
-                    .selectByPrimaryKey(id);
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.configurationNodeRecordMapper
+                .selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         EntityType.CONFIGURATION_NODE,
-                        String.valueOf(id));
-            }
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     private Result<ConfigurationNode> checkUniqueName(final ConfigurationNode data) {
         return Result.tryCatch(() -> {
-            final Long count = this.configurationNodeRecordMapper.countByExample()
+
+            final long count = this.configurationNodeRecordMapper.count(c -> c
                     .where(
                             ConfigurationNodeRecordDynamicSqlSupport.name,
                             isEqualTo(data.name))
@@ -480,14 +447,12 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
                             isEqualTo(data.type.name()))
                     .and(
                             ConfigurationNodeRecordDynamicSqlSupport.id,
-                            isNotEqualTo(data.id))
+                            isNotEqualToWhenPresent(data.id))
                     .and(
                             ConfigurationNodeRecordDynamicSqlSupport.institutionId,
-                            isEqualTo(data.institutionId))
-                    .build()
-                    .execute();
+                            isEqualTo(data.institutionId)));
 
-            if (count != null && count > 0) {
+            if (count > 0) {
                 throw new FieldValidationException("name", "configurationNode:name:exists");
             }
 
@@ -518,12 +483,10 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
 
     private Result<ConfigCreationInfo> checkCorrectCopyName(final ConfigCreationInfo copyInfo) {
         return Result.tryCatch(() -> {
-            final Long count = this.configurationNodeRecordMapper.countByExample()
+            final long count = this.configurationNodeRecordMapper.count(c -> c
                     .where(
                             ConfigurationNodeRecordDynamicSqlSupport.name,
-                            isEqualTo(copyInfo.name))
-                    .build()
-                    .execute();
+                            isEqualTo(copyInfo.name)));
 
             if (count > 0) {
                 return new ConfigCreationInfo(

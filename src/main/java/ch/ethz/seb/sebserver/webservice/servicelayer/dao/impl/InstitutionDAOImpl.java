@@ -21,8 +21,7 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
+import org.mybatis.dynamic.sql.dsl.SelectDSLCompleter;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -70,20 +69,15 @@ public class InstitutionDAOImpl implements InstitutionDAO {
     @Transactional(readOnly = true)
     public Result<Collection<Institution>> all(final Long institutionId, final Boolean active) {
         return Result.tryCatch(() -> {
-            final QueryExpressionDSL<MyBatis3SelectModelAdapter<List<InstitutionRecord>>> example =
-                    this.institutionRecordMapper.selectByExample();
-
             final List<InstitutionRecord> records = (active != null)
-                    ? example
+                    ? this.institutionRecordMapper.select(c -> c
                             .where(
                                     InstitutionRecordDynamicSqlSupport.id,
                                     isEqualToWhenPresent(institutionId))
                             .and(
                                     InstitutionRecordDynamicSqlSupport.active,
-                                    isEqualToWhenPresent(BooleanUtils.toIntegerObject(active)))
-                            .build()
-                            .execute()
-                    : example.build().execute();
+                                    isEqualToWhenPresent(BooleanUtils.toIntegerObject(active))))
+                    : this.institutionRecordMapper.select(SelectDSLCompleter.allRows());
 
             return records.stream()
                     .map(InstitutionDAOImpl::toDomainModel)
@@ -99,8 +93,7 @@ public class InstitutionDAOImpl implements InstitutionDAO {
             final Predicate<Institution> predicate) {
 
         return Result.tryCatch(() -> this.institutionRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         InstitutionRecordDynamicSqlSupport.active,
                         SqlBuilder.isEqualToWhenPresent(filterMap.getActiveAsInt()))
                 .and(
@@ -108,9 +101,7 @@ public class InstitutionDAOImpl implements InstitutionDAO {
                         SqlBuilder.isLikeWhenPresent(filterMap.getName()))
                 .and(
                         InstitutionRecordDynamicSqlSupport.urlSuffix,
-                        SqlBuilder.isLikeWhenPresent(filterMap.getSQLWildcard(Institution.FILTER_ATTR_URL_SUFFIX)))
-                .build()
-                .execute()
+                        SqlBuilder.isLikeWhenPresent(filterMap.getSQLWildcard(Institution.FILTER_ATTR_URL_SUFFIX))))
                 .stream()
                 .map(InstitutionDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -134,7 +125,10 @@ public class InstitutionDAOImpl implements InstitutionDAO {
                     institution.logoImage);
 
             this.institutionRecordMapper.updateByPrimaryKeySelective(newRecord);
-            return this.institutionRecordMapper.selectByPrimaryKey(institution.id);
+            return this.institutionRecordMapper.selectByPrimaryKey(institution.id)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.INSTITUTION,
+                            String.valueOf(institution.id)));
         })
                 .flatMap(InstitutionDAOImpl::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -175,10 +169,9 @@ public class InstitutionDAOImpl implements InstitutionDAO {
             final InstitutionRecord institutionRecord = new InstitutionRecord(
                     null, null, null, null, BooleanUtils.toInteger(active), null);
 
-            this.institutionRecordMapper.updateByExampleSelective(institutionRecord)
-                    .where(InstitutionRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.institutionRecordMapper.update(c -> InstitutionRecordMapper
+                    .updateSelectiveColumns(institutionRecord, c)
+                    .where(InstitutionRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.INSTITUTION))
@@ -193,11 +186,9 @@ public class InstitutionDAOImpl implements InstitutionDAO {
             return false;
         }
 
-        return this.institutionRecordMapper.countByExample()
+        return this.institutionRecordMapper.count(c -> c
                 .where(InstitutionRecordDynamicSqlSupport.id, isEqualTo(Long.valueOf(modelId)))
-                .and(InstitutionRecordDynamicSqlSupport.active, isEqualTo(BooleanUtils.toInteger(true)))
-                .build()
-                .execute() > 0;
+                .and(InstitutionRecordDynamicSqlSupport.active, isEqualTo(BooleanUtils.toInteger(true)))) > 0;
     }
 
     @Override
@@ -210,10 +201,8 @@ public class InstitutionDAOImpl implements InstitutionDAO {
                 return Collections.emptyList();
             }
 
-            this.institutionRecordMapper.deleteByExample()
-                    .where(InstitutionRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.institutionRecordMapper.delete(c -> c
+                    .where(InstitutionRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.INSTITUTION))
@@ -237,10 +226,8 @@ public class InstitutionDAOImpl implements InstitutionDAO {
                 return Collections.emptyList();
             }
 
-            return this.institutionRecordMapper.selectByExample()
-                    .where(InstitutionRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.institutionRecordMapper.select(c -> c
+                    .where(InstitutionRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(InstitutionDAOImpl::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -249,15 +236,10 @@ public class InstitutionDAOImpl implements InstitutionDAO {
     }
 
     private Result<InstitutionRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-            final InstitutionRecord record = this.institutionRecordMapper.selectByPrimaryKey(id);
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.institutionRecordMapper.selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         EntityType.INSTITUTION,
-                        String.valueOf(id));
-            }
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     private static Result<Institution> toDomainModel(final InstitutionRecord record) {
@@ -270,13 +252,11 @@ public class InstitutionDAOImpl implements InstitutionDAO {
     }
 
     private void checkUniqueName(final Institution institution) {
-        final Long count = this.institutionRecordMapper.countByExample()
+        final long count = this.institutionRecordMapper.count(c -> c
                 .where(InstitutionRecordDynamicSqlSupport.name, isEqualTo(institution.name))
-                .and(InstitutionRecordDynamicSqlSupport.id, isNotEqualToWhenPresent(institution.id))
-                .build()
-                .execute();
+                .and(InstitutionRecordDynamicSqlSupport.id, isNotEqualToWhenPresent(institution.id)));
 
-        if (count != null && count > 0) {
+        if (count > 0) {
             throw new FieldValidationException(
                     Domain.INSTITUTION.ATTR_NAME,
                     "institution:name:name.notunique");

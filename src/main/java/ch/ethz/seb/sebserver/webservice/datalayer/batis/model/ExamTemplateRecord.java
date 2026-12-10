@@ -3,40 +3,40 @@ package ch.ethz.seb.sebserver.webservice.datalayer.batis.model;
 import jakarta.annotation.Generated;
 
 public class ExamTemplateRecord {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.id")
     private Long id;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.institution_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.institution_id")
     private Long institutionId;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.configuration_template_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.configuration_template_id")
     private Long configurationTemplateId;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.name")
     private String name;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.description")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.description")
     private String description;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.exam_type")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.exam_type")
     private String examType;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.supporter")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.supporter")
     private String supporter;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.indicator_templates")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.indicator_templates")
     private String indicatorTemplates;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.institutional_default")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.institutional_default")
     private Integer institutionalDefault;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.lms_integration")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.lms_integration")
     private Integer lmsIntegration;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.client_configuration_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.client_configuration_id")
     private Long clientConfigurationId;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source Table: exam_template")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source Table: exam_template")
     public ExamTemplateRecord(Long id, Long institutionId, Long configurationTemplateId, String name, String description, String examType, String supporter, String indicatorTemplates, Integer institutionalDefault, Integer lmsIntegration, Long clientConfigurationId) {
         this.id = id;
         this.institutionId = institutionId;
@@ -51,68 +51,123 @@ public class ExamTemplateRecord {
         this.clientConfigurationId = clientConfigurationId;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source Table: exam_template")
+    public ExamTemplateRecord() {
+        super();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.id")
     public Long getId() {
         return id;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.institution_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.id")
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.institution_id")
     public Long getInstitutionId() {
         return institutionId;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.configuration_template_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.institution_id")
+    public void setInstitutionId(Long institutionId) {
+        this.institutionId = institutionId;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.configuration_template_id")
     public Long getConfigurationTemplateId() {
         return configurationTemplateId;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.configuration_template_id")
+    public void setConfigurationTemplateId(Long configurationTemplateId) {
+        this.configurationTemplateId = configurationTemplateId;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.name")
     public String getName() {
         return name;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.description")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.name")
+    public void setName(String name) {
+        this.name = name == null ? null : name.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.description")
     public String getDescription() {
         return description;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.exam_type")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.description")
+    public void setDescription(String description) {
+        this.description = description == null ? null : description.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.exam_type")
     public String getExamType() {
         return examType;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.supporter")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.exam_type")
+    public void setExamType(String examType) {
+        this.examType = examType == null ? null : examType.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.supporter")
     public String getSupporter() {
         return supporter;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.indicator_templates")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.supporter")
+    public void setSupporter(String supporter) {
+        this.supporter = supporter == null ? null : supporter.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.indicator_templates")
     public String getIndicatorTemplates() {
         return indicatorTemplates;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.institutional_default")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.indicator_templates")
+    public void setIndicatorTemplates(String indicatorTemplates) {
+        this.indicatorTemplates = indicatorTemplates == null ? null : indicatorTemplates.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.institutional_default")
     public Integer getInstitutionalDefault() {
         return institutionalDefault;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.lms_integration")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.institutional_default")
+    public void setInstitutionalDefault(Integer institutionalDefault) {
+        this.institutionalDefault = institutionalDefault;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.lms_integration")
     public Integer getLmsIntegration() {
         return lmsIntegration;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.084+02:00", comments="Source field: exam_template.client_configuration_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.lms_integration")
+    public void setLmsIntegration(Integer lmsIntegration) {
+        this.lmsIntegration = lmsIntegration;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.client_configuration_id")
     public Long getClientConfigurationId() {
         return clientConfigurationId;
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table exam_template
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source field: exam_template.client_configuration_id")
+    public void setClientConfigurationId(Long clientConfigurationId) {
+        this.clientConfigurationId = clientConfigurationId;
+    }
+
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source Table: exam_template")
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append(getClass().getSimpleName());
@@ -133,13 +188,8 @@ public class ExamTemplateRecord {
         return sb.toString();
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table exam_template
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source Table: exam_template")
     public boolean equals(Object that) {
         if (this == that) {
             return true;
@@ -164,13 +214,8 @@ public class ExamTemplateRecord {
             && (this.getClientConfigurationId() == null ? other.getClientConfigurationId() == null : this.getClientConfigurationId().equals(other.getClientConfigurationId()));
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table exam_template
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8397752+01:00", comments="Source Table: exam_template")
     public int hashCode() {
         final int prime = 31;
         int result = 1;

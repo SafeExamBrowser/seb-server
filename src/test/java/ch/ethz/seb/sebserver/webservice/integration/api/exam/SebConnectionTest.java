@@ -16,6 +16,7 @@ import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
 import org.mybatis.dynamic.sql.SqlBuilder;
+import org.mybatis.dynamic.sql.dsl.SelectDSLCompleter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.Cache;
 import org.springframework.cache.Cache.ValueWrapper;
@@ -88,10 +89,7 @@ public class SebConnectionTest extends ExamAPIIntegrationTester {
 
         // check correct stored
         final List<ClientConnectionRecord> records = this.clientConnectionRecordMapper
-                .selectByExample()
-                .where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(2L))
-                .build()
-                .execute();
+                .select(c -> c.where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(2L)));
 
         assertTrue(records.size() == 1);
         final ClientConnectionRecord clientConnectionRecord = records.get(0);
@@ -139,10 +137,7 @@ public class SebConnectionTest extends ExamAPIIntegrationTester {
 
         // check correct stored
         final List<ClientConnectionRecord> records = this.clientConnectionRecordMapper
-                .selectByExample()
-                .where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(2L))
-                .build()
-                .execute();
+                .select(c -> c.where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(2L)));
 
         assertTrue(records.size() == 1);
         final ClientConnectionRecord clientConnectionRecord = records.get(0);
@@ -229,10 +224,7 @@ public class SebConnectionTest extends ExamAPIIntegrationTester {
 
         // check correct stored
         final List<ClientConnectionRecord> records = this.clientConnectionRecordMapper
-                .selectByExample()
-                .where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(2L))
-                .build()
-                .execute();
+                .select(c -> c.where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(2L)));
 
         assertTrue(records.size() == 1);
         final ClientConnectionRecord clientConnectionRecord = records.get(0);
@@ -310,10 +302,7 @@ public class SebConnectionTest extends ExamAPIIntegrationTester {
 
         // check correct stored
         final List<ClientConnectionRecord> records = this.clientConnectionRecordMapper
-                .selectByExample()
-                .where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(2L))
-                .build()
-                .execute();
+                .select(c -> c.where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(2L)));
 
         assertTrue(records.size() == 1);
         final ClientConnectionRecord clientConnectionRecord = records.get(0);
@@ -373,10 +362,7 @@ public class SebConnectionTest extends ExamAPIIntegrationTester {
 
         // check correct stored (no changes)
         final List<ClientConnectionRecord> records = this.clientConnectionRecordMapper
-                .selectByExample()
-                .where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isNull())
-                .build()
-                .execute();
+                .select(c -> c.where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isNull()));
 
         assertTrue(records.size() == 1);
         final ClientConnectionRecord clientConnectionRecord = records.get(0);
@@ -447,10 +433,7 @@ public class SebConnectionTest extends ExamAPIIntegrationTester {
 
         // check correct stored (no changes)
         final List<ClientConnectionRecord> records = this.clientConnectionRecordMapper
-                .selectByExample()
-                .where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(2L))
-                .build()
-                .execute();
+                .select(c -> c.where(ClientConnectionRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(2L)));
 
         assertEquals(1, records.size());
         final ClientConnectionRecord clientConnectionRecord = records.get(0);
@@ -576,12 +559,9 @@ public class SebConnectionTest extends ExamAPIIntegrationTester {
 
         // check event stored on db
         List<ClientEventRecord> events = this.clientEventRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ClientEventRecordDynamicSqlSupport.type,
-                        SqlBuilder.isNotEqualTo(EventType.REMOVED_EVENT_TYPE_LAST_PING))
-                .build()
-                .execute();
+                        SqlBuilder.isNotEqualTo(EventType.REMOVED_EVENT_TYPE_LAST_PING)));
 
         assertFalse(events.isEmpty());
         final ClientEventRecord clientEventRecord = events.get(0);
@@ -604,9 +584,7 @@ public class SebConnectionTest extends ExamAPIIntegrationTester {
 
         // check event stored on db
         events = this.clientEventRecordMapper
-                .selectByExample()
-                .build()
-                .execute();
+                .select(SelectDSLCompleter.allRows());
 
         assertFalse(events.isEmpty());
         assertTrue(events.stream().filter(ev -> ev.getClientTime().equals(2l)).findFirst().isPresent());
@@ -635,9 +613,7 @@ public class SebConnectionTest extends ExamAPIIntegrationTester {
         assertTrue(HttpStatus.NO_CONTENT.value() == sendEvent.getStatus());
         this.sebClientEventBatchStore.processOneTime();
         final List<ClientEventRecord> events = this.clientEventRecordMapper
-                .selectByExample()
-                .build()
-                .execute();
+                .select(SelectDSLCompleter.allRows());
         assertFalse(events.isEmpty());
         final ClientEventRecord clientEventRecord = events.get(0);
         assertEquals("testEvent1", clientEventRecord.getText());
@@ -660,9 +636,7 @@ public class SebConnectionTest extends ExamAPIIntegrationTester {
         assertTrue(HttpStatus.NO_CONTENT.value() == sendEvent.getStatus());
 
         final List<ClientEventRecord> events = this.clientEventRecordMapper
-                .selectByExample()
-                .build()
-                .execute();
+                .select(SelectDSLCompleter.allRows());
         assertTrue(events.isEmpty());
     }
 }

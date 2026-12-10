@@ -167,7 +167,7 @@ public class ClientEventController extends ReadonlyEntityController<ClientEvent,
                 pageNumber,
                 pageSize,
                 sort,
-                getSQLTableOfEntity().tableNameAtRuntime(),
+                getSQLTableOfEntity().tableName(),
                 () -> this.clientEventDAO.allMatchingExtended(filterMap, this::hasReadAccess))
                 .getOrThrow();
     }

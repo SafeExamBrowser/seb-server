@@ -21,7 +21,6 @@ import ch.ethz.seb.sebserver.gbl.model.exam.Exam;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.*;
 import org.apache.commons.lang3.BooleanUtils;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
@@ -34,6 +33,7 @@ import ch.ethz.seb.sebserver.gbl.model.exam.ScreenProctoringSettings;
 import ch.ethz.seb.sebserver.gbl.model.session.ScreenProctoringGroup;
 import ch.ethz.seb.sebserver.gbl.util.Result;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.ScreenProctoringGroopRecord;
+import ch.ethz.seb.sebserver.webservice.servicelayer.dao.ResourceNotFoundException;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.ScreenProctoringGroupDAO;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.TransactionHandler;
 
@@ -57,42 +57,38 @@ public class ScreenProctoringGroupDAOImpl implements ScreenProctoringGroupDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<Boolean> isServiceInUse(final Long examId) {
-        return Result.tryCatch(() -> {
-            return this.additionalAttributeRecordMapper.countByExample()
-                    .where(
-                            AdditionalAttributeRecordDynamicSqlSupport.entityType,
-                            SqlBuilder.isEqualTo(EntityType.EXAM.name()))
-                    .and(
-                            AdditionalAttributeRecordDynamicSqlSupport.entityId,
-                            SqlBuilder.isEqualTo(examId))
-                    .and(
-                            AdditionalAttributeRecordDynamicSqlSupport.name,
-                            SqlBuilder.isEqualTo(ScreenProctoringSettings.ATTR_ENABLE_SCREEN_PROCTORING))
-                    .and(
-                            AdditionalAttributeRecordDynamicSqlSupport.value,
-                            SqlBuilder.isEqualTo(String.valueOf(Boolean.TRUE)))
-                    .build().execute() > 0;
-        });
+        return Result.tryCatch(() -> this.additionalAttributeRecordMapper.count(c -> c
+                .where(
+                        AdditionalAttributeRecordDynamicSqlSupport.entityType,
+                        SqlBuilder.isEqualTo(EntityType.EXAM.name()))
+                .and(
+                        AdditionalAttributeRecordDynamicSqlSupport.entityId,
+                        SqlBuilder.isEqualTo(examId))
+                .and(
+                        AdditionalAttributeRecordDynamicSqlSupport.name,
+                        SqlBuilder.isEqualTo(ScreenProctoringSettings.ATTR_ENABLE_SCREEN_PROCTORING))
+                .and(
+                        AdditionalAttributeRecordDynamicSqlSupport.value,
+                        SqlBuilder.isEqualTo(String.valueOf(Boolean.TRUE)))) > 0);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Result<ScreenProctoringGroup> getScreenProctoringGroup(final Long pk) {
         return Result.tryCatch(() -> this.screenProctoringGroopRecordMapper
-                .selectByPrimaryKey(pk))
+                .selectByPrimaryKey(pk)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        EntityType.SCREEN_PROCTORING_GROUP,
+                        String.valueOf(pk))))
                 .map(this::toDomainModel);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Result<ScreenProctoringGroup> getScreenProctoringGroup(final String uuid) {
-        return Result.tryCatch(() -> {
-            return this.screenProctoringGroopRecordMapper.selectByExample()
-                    .where(ScreenProctoringGroopRecordDynamicSqlSupport.uuid, isEqualTo(uuid))
-                    .build()
-                    .execute()
-                    .get(0);
-        })
+        return Result.tryCatch(() -> this.screenProctoringGroopRecordMapper.select(c -> c
+                .where(ScreenProctoringGroopRecordDynamicSqlSupport.uuid, isEqualTo(uuid)))
+                .getFirst())
                 .map(this::toDomainModel);
     }
 
@@ -100,10 +96,8 @@ public class ScreenProctoringGroupDAOImpl implements ScreenProctoringGroupDAO {
     @Transactional(readOnly = true)
     public Result<Collection<ScreenProctoringGroup>> getCollectingGroups(final Long examId) {
         return Result.tryCatch(() -> this.screenProctoringGroopRecordMapper
-                .selectByExample()
-                .where(ScreenProctoringGroopRecordDynamicSqlSupport.examId, isEqualTo(examId))
-                .build()
-                .execute()
+                .select(c -> c
+                .where(ScreenProctoringGroopRecordDynamicSqlSupport.examId, isEqualTo(examId)))
                 .stream()
                 .map(this::toDomainModel)
                 .collect(Collectors.toList()));
@@ -116,10 +110,8 @@ public class ScreenProctoringGroupDAOImpl implements ScreenProctoringGroupDAO {
         return Result.tryCatch(() -> {
             final Optional<ScreenProctoringGroopRecord> room =
                     this.screenProctoringGroopRecordMapper
-                            .selectByExample()
-                            .where(ScreenProctoringGroopRecordDynamicSqlSupport.examId, isEqualTo(examId))
-                            .build()
-                            .execute()
+                            .select(c -> c
+                            .where(ScreenProctoringGroopRecordDynamicSqlSupport.examId, isEqualTo(examId)))
                             .stream()
                             .filter(r -> maxSize <= 0 || r.getSize() < maxSize)
                             .findFirst();
@@ -139,18 +131,20 @@ public class ScreenProctoringGroupDAOImpl implements ScreenProctoringGroupDAO {
     public Result<ScreenProctoringGroup> releasePlaceInCollectingGroup(final Long examId, final Long groupId) {
         return Result.tryCatch(() -> {
             final ScreenProctoringGroopRecord record =
-                    this.screenProctoringGroopRecordMapper.selectByPrimaryKey(groupId);
+                    this.screenProctoringGroopRecordMapper.selectByPrimaryKey(groupId)
+                            .orElseThrow(() -> new ResourceNotFoundException(
+                                    EntityType.SCREEN_PROCTORING_GROUP,
+                                    String.valueOf(groupId)));
 
-            UpdateDSL.updateWithMapper(
-                    this.screenProctoringGroopRecordMapper::update,
-                    ScreenProctoringGroopRecordDynamicSqlSupport.screenProctoringGroopRecord)
+            this.screenProctoringGroopRecordMapper.update(c -> c
                     .set(ScreenProctoringGroopRecordDynamicSqlSupport.size)
                     .equalTo(record.getSize() - 1)
-                    .where(ScreenProctoringGroopRecordDynamicSqlSupport.id, isEqualTo(groupId))
-                    .build()
-                    .execute();
+                    .where(ScreenProctoringGroopRecordDynamicSqlSupport.id, isEqualTo(groupId)));
 
-            return this.screenProctoringGroopRecordMapper.selectByPrimaryKey(groupId);
+            return this.screenProctoringGroopRecordMapper.selectByPrimaryKey(groupId)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.SCREEN_PROCTORING_GROUP,
+                            String.valueOf(groupId)));
         })
                 .map(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -169,7 +163,10 @@ public class ScreenProctoringGroupDAOImpl implements ScreenProctoringGroupDAO {
             this.screenProctoringGroopRecordMapper.insert(screenProctoringGroopRecord);
 
             return this.screenProctoringGroopRecordMapper
-                    .selectByPrimaryKey(screenProctoringGroopRecord.getId());
+                    .selectByPrimaryKey(screenProctoringGroopRecord.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.SCREEN_PROCTORING_GROUP,
+                            String.valueOf(screenProctoringGroopRecord.getId())));
         })
                 .map(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -204,10 +201,8 @@ public class ScreenProctoringGroupDAOImpl implements ScreenProctoringGroupDAO {
                 return Collections.emptyList();
             }
 
-            this.screenProctoringGroopRecordMapper.deleteByExample()
-                    .where(ScreenProctoringGroopRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.screenProctoringGroopRecordMapper.delete(c -> c
+                    .where(ScreenProctoringGroopRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(roomId -> new EntityKey(
@@ -227,16 +222,11 @@ public class ScreenProctoringGroupDAOImpl implements ScreenProctoringGroupDAO {
             final Integer totalCount) {
 
         try {
-            UpdateDSL
-                    .updateWithMapper(
-                            this.screenProctoringGroopRecordMapper::update,
-                            ScreenProctoringGroopRecordDynamicSqlSupport.screenProctoringGroopRecord)
+            this.screenProctoringGroopRecordMapper.update(c -> c
                     .set(ScreenProctoringGroopRecordDynamicSqlSupport.size)
-                    .equalTo(activeCount)
+                    .equalToOrNull(activeCount)
                     .where(ScreenProctoringGroopRecordDynamicSqlSupport.uuid, isEqualTo(groupUUID))
-                    .and(ScreenProctoringGroopRecordDynamicSqlSupport.size, isNotEqualTo(activeCount))
-                    .build()
-                    .execute();
+                    .and(ScreenProctoringGroopRecordDynamicSqlSupport.size, isNotEqualTo(activeCount)));
 
         } catch (final Exception e) {
             log.warn("Failed to update SPS group size: {}", e.getMessage());
@@ -248,15 +238,10 @@ public class ScreenProctoringGroupDAOImpl implements ScreenProctoringGroupDAO {
     public void resetAllForExam(final Long examId) {
         try {
 
-            UpdateDSL
-                    .updateWithMapper(
-                            this.screenProctoringGroopRecordMapper::update,
-                            ScreenProctoringGroopRecordDynamicSqlSupport.screenProctoringGroopRecord)
+            this.screenProctoringGroopRecordMapper.update(c -> c
                     .set(ScreenProctoringGroopRecordDynamicSqlSupport.size)
                     .equalTo(0)
-                    .where(ScreenProctoringGroopRecordDynamicSqlSupport.examId, isEqualTo(examId))
-                    .build()
-                    .execute();
+                    .where(ScreenProctoringGroopRecordDynamicSqlSupport.examId, isEqualTo(examId)));
 
         } catch (final Exception e) {
             log.warn("Failed to reset SPS groups size: {}", e.getMessage());
@@ -268,14 +253,12 @@ public class ScreenProctoringGroupDAOImpl implements ScreenProctoringGroupDAO {
     public boolean hasActiveGroups() {
         try {
             return this.screenProctoringGroopRecordMapper
-                    .countByExample()
+                    .count(c -> c
                     .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                     .on(
                             ScreenProctoringGroopRecordDynamicSqlSupport.examId,
-                            equalTo(ExamRecordDynamicSqlSupport.id))
-                    .where(ExamRecordDynamicSqlSupport.status, isEqualTo(Exam.ExamStatus.RUNNING.name()))
-                    .build()
-                    .execute() > 0;
+                            isEqualTo(ExamRecordDynamicSqlSupport.id))
+                    .where(ExamRecordDynamicSqlSupport.status, isEqualTo(Exam.ExamStatus.RUNNING.name()))) > 0;
         } catch (final Exception e) {
             log.error("Failed to check active screen proctoring groups: ", e);
             return false;
@@ -287,15 +270,10 @@ public class ScreenProctoringGroupDAOImpl implements ScreenProctoringGroupDAO {
     public void updateName(final Long groupId, final String name) {
         try  {
 
-            UpdateDSL
-                    .updateWithMapper(
-                            this.screenProctoringGroopRecordMapper::update,
-                            ScreenProctoringGroopRecordDynamicSqlSupport.screenProctoringGroopRecord)
+            this.screenProctoringGroopRecordMapper.update(c -> c
                     .set(ScreenProctoringGroopRecordDynamicSqlSupport.name)
-                    .equalTo(name)
-                    .where(ScreenProctoringGroopRecordDynamicSqlSupport.id, isEqualTo(groupId))
-                    .build()
-                    .execute();
+                    .equalToOrNull(name)
+                    .where(ScreenProctoringGroopRecordDynamicSqlSupport.id, isEqualTo(groupId)));
             
         } catch (final Exception e) {
             log.error("Failed to update name of group: {} new name {}", groupId, name);
@@ -306,15 +284,10 @@ public class ScreenProctoringGroupDAOImpl implements ScreenProctoringGroupDAO {
     @Transactional
     public Result<ScreenProctoringGroup> updateFromSPS(final Long id, final ScreenProctoringGroup groupOnSPS) {
         return Result.tryCatch(() -> {
-            UpdateDSL
-                    .updateWithMapper(
-                            this.screenProctoringGroopRecordMapper::update,
-                            ScreenProctoringGroopRecordDynamicSqlSupport.screenProctoringGroopRecord)
-                    .set(ScreenProctoringGroopRecordDynamicSqlSupport.uuid).equalTo(groupOnSPS.uuid)
-                    .set(ScreenProctoringGroopRecordDynamicSqlSupport.data).equalTo(groupOnSPS.additionalData)
-                    .where(ScreenProctoringGroopRecordDynamicSqlSupport.id, isEqualTo(id))
-                    .build()
-                    .execute();
+            this.screenProctoringGroopRecordMapper.update(c -> c
+                    .set(ScreenProctoringGroopRecordDynamicSqlSupport.uuid).equalToOrNull(groupOnSPS.uuid)
+                    .set(ScreenProctoringGroopRecordDynamicSqlSupport.data).equalToOrNull(groupOnSPS.additionalData)
+                    .where(ScreenProctoringGroopRecordDynamicSqlSupport.id, isEqualTo(id)));
             
             return id;
         })

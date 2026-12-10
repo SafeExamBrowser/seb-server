@@ -15,12 +15,17 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ClientEventRecordDynamicSqlSupport;
 import org.apache.commons.lang3.StringUtils;
 
 import ch.ethz.seb.sebserver.gbl.Constants;
 import ch.ethz.seb.sebserver.gbl.model.exam.Indicator;
 import ch.ethz.seb.sebserver.gbl.model.session.ClientEvent.EventType;
 import ch.ethz.seb.sebserver.gbl.util.Utils;
+import org.mybatis.dynamic.sql.AndOrCriteriaGroup;
+import org.mybatis.dynamic.sql.SqlBuilder;
+
+import static org.mybatis.dynamic.sql.SqlBuilder.isLike;
 
 public abstract class AbstractLogIndicator extends AbstractClientIndicator {
 
@@ -79,6 +84,21 @@ public abstract class AbstractLogIndicator extends AbstractClientIndicator {
     @Override
     public Set<EventType> observedEvents() {
         return this.observed;
+    }
+
+    protected AndOrCriteriaGroup[] getSubTagSQL() {
+        if (this.tags == null || this.tags.length == 0 || this.tags.length == 1) {
+            return new AndOrCriteriaGroup[0];
+        }
+
+        final AndOrCriteriaGroup[] result = new AndOrCriteriaGroup[this.tags.length - 1];
+        for (int i = 1; i < this.tags.length; i++) {
+            result[i - 1] = SqlBuilder.or(
+                    ClientEventRecordDynamicSqlSupport.text,
+                    isLike(Utils.toSQLWildcard(this.tags[i])));
+        }
+
+        return result;
     }
 
 }

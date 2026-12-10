@@ -93,15 +93,13 @@ public class ScheduledDeleteController {
             filterMap.putIfAbsent(API.PARAM_INSTITUTION_ID, String.valueOf(institutionId));
         }
 
-        final Page<ScheduledDelete> page = this.paginationService.getPage(
+        return this.paginationService.getPage(
                         pageNumber,
                         pageSize,
                         sort != null ? sort : "-" + Domain.SCHEDULED_DELETE.ATTR_SCHEDULE_TIME,
-                        ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord.tableNameAtRuntime(),
+                        ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord.tableName(),
                         () -> scheduledDeleteService.getAll(filterMap))
                 .getOrThrow();
-
-        return page;
     }
 
     @Operation(

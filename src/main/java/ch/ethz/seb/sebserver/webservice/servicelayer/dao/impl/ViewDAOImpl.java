@@ -70,10 +70,8 @@ public class ViewDAOImpl implements ViewDAO {
                 return Collections.emptyList();
             }
 
-            return this.viewRecordMapper.selectByExample()
-                    .where(ViewRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.viewRecordMapper.select(c -> c
+                    .where(ViewRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(ViewDAOImpl::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -88,15 +86,12 @@ public class ViewDAOImpl implements ViewDAO {
             final Predicate<View> predicate) {
 
         return Result.tryCatch(() -> this.viewRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ViewRecordDynamicSqlSupport.name,
                         SqlBuilder.isEqualToWhenPresent(filterMap.getName()))
                 .and(
                         ViewRecordDynamicSqlSupport.templateId,
-                        SqlBuilder.isEqualToWhenPresent(filterMap.getLong(View.FILTER_ATTR_TEMPLATE)))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualToWhenPresent(filterMap.getLong(View.FILTER_ATTR_TEMPLATE))))
                 .stream()
                 .map(ViewDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -108,12 +103,9 @@ public class ViewDAOImpl implements ViewDAO {
     @Transactional(readOnly = true)
     public Result<List<View>> getDefaultTemplateViews() {
         return Result.tryCatch(() -> this.viewRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ViewRecordDynamicSqlSupport.templateId,
-                        SqlBuilder.isEqualTo(ConfigurationNode.DEFAULT_TEMPLATE_ID))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualTo(ConfigurationNode.DEFAULT_TEMPLATE_ID)))
                 .stream()
                 .map(ViewDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -126,14 +118,14 @@ public class ViewDAOImpl implements ViewDAO {
         return Result.tryCatch(() -> {
             // get all views of template
             final List<ViewRecord> templateViews = this.viewRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ViewRecordDynamicSqlSupport.templateId,
-                            SqlBuilder.isEqualTo(0L))
-                    .build()
-                    .execute();
+                            SqlBuilder.isEqualTo(0L)));
             // get default view
-            final ViewRecord defView = this.viewRecordMapper.selectByPrimaryKey(defaultViewId);
+            final ViewRecord defView = this.viewRecordMapper.selectByPrimaryKey(defaultViewId)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.VIEW,
+                            String.valueOf(defaultViewId)));
 
             return templateViews
                     .stream()
@@ -178,7 +170,10 @@ public class ViewDAOImpl implements ViewDAO {
                     data.templateId);
 
             this.viewRecordMapper.updateByPrimaryKeySelective(newRecord);
-            return this.viewRecordMapper.selectByPrimaryKey(data.id);
+            return this.viewRecordMapper.selectByPrimaryKey(data.id)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.VIEW,
+                            String.valueOf(data.id)));
         })
                 .flatMap(ViewDAOImpl::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -190,12 +185,9 @@ public class ViewDAOImpl implements ViewDAO {
         return Result.tryCatch(() -> {
             // get all default views, copy them with new template_id and save
             return this.viewRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ViewRecordDynamicSqlSupport.templateId,
-                            SqlBuilder.isEqualTo(ConfigurationNode.DEFAULT_TEMPLATE_ID))
-                    .build()
-                    .execute()
+                            SqlBuilder.isEqualTo(ConfigurationNode.DEFAULT_TEMPLATE_ID)))
                     .stream()
                     .map(view -> {
                         final ViewRecord newRecord = new ViewRecord(
@@ -222,10 +214,8 @@ public class ViewDAOImpl implements ViewDAO {
                 return Collections.emptyList();
             }
 
-            this.viewRecordMapper.deleteByExample()
-                    .where(ViewRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.viewRecordMapper.delete(c -> c
+                    .where(ViewRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.VIEW))
@@ -234,15 +224,10 @@ public class ViewDAOImpl implements ViewDAO {
     }
 
     private Result<ViewRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-            final ViewRecord record = this.viewRecordMapper.selectByPrimaryKey(id);
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.viewRecordMapper.selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         EntityType.VIEW,
-                        String.valueOf(id));
-            }
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     private static Result<View> toDomainModel(final ViewRecord record) {

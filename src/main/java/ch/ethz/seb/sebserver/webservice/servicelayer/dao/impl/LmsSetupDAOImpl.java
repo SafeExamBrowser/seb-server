@@ -19,9 +19,7 @@ import ch.ethz.seb.sebserver.webservice.servicelayer.dao.*;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
+import org.mybatis.dynamic.sql.dsl.SelectDSL;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -84,7 +82,7 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
                 throw new NoResourceFoundException(EntityType.LMS_SETUP, "No LMSSetup with connection_id:" + connectionId);
             }
 
-            return find.get(0);
+            return find.getFirst();
         });
     }
 
@@ -94,18 +92,14 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
 
         return Result.tryCatch(() -> {
             final List<LmsSetupRecord> records = (active != null)
-                    ? this.lmsSetupRecordMapper.selectByExample()
+                    ? this.lmsSetupRecordMapper.select(c -> c
                             .where(
                                     LmsSetupRecordDynamicSqlSupport.institutionId,
                                     isEqualToWhenPresent(institutionId))
                             .and(
                                     LmsSetupRecordDynamicSqlSupport.active,
-                                    isEqualToWhenPresent(BooleanUtils.toIntegerObject(active)))
-                            .build()
-                            .execute()
-                    : this.lmsSetupRecordMapper.selectByExample()
-                            .build()
-                            .execute();
+                                    isEqualToWhenPresent(BooleanUtils.toIntegerObject(active))))
+                    : this.lmsSetupRecordMapper.select(c -> c);
 
             return records.stream()
                     .map(this::toDomainModel)
@@ -153,19 +147,17 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
             final FilterMap filterMap,
             final Predicate<LmsSetup> predicate) {
 
-        return Result.tryCatch(() -> {
-            final QueryExpressionDSL<MyBatis3SelectModelAdapter<List<LmsSetupRecord>>>.QueryExpressionWhereBuilder whereClause =
+        return Result.tryCatch(() -> this.lmsSetupRecordMapper.select(c -> {
+            final SelectDSL.QueryExpressionWhereBuilder whereClause =
                     (filterMap.getBoolean(FilterMap.ATTR_ADD_INSITUTION_JOIN))
-                            ? this.lmsSetupRecordMapper
-                                    .selectByExample()
+                            ? c
                                     .join(InstitutionRecordDynamicSqlSupport.institutionRecord)
                                     .on(InstitutionRecordDynamicSqlSupport.id,
-                                            SqlBuilder.equalTo(LmsSetupRecordDynamicSqlSupport.institutionId))
+                                            SqlBuilder.isEqualTo(LmsSetupRecordDynamicSqlSupport.institutionId))
                                     .where(
                                             LmsSetupRecordDynamicSqlSupport.institutionId,
                                             isEqualToWhenPresent(filterMap.getInstitutionId()))
-                            : this.lmsSetupRecordMapper
-                                    .selectByExample()
+                            : c
                                     .where(
                                             LmsSetupRecordDynamicSqlSupport.institutionId,
                                             isEqualToWhenPresent(filterMap.getInstitutionId()));
@@ -179,22 +171,23 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
                             isEqualToWhenPresent(filterMap.getLmsSetupType()))
                     .and(
                             LmsSetupRecordDynamicSqlSupport.active,
-                            isEqualToWhenPresent(filterMap.getActiveAsInt()))
-                    .build()
-                    .execute()
-                    .stream()
-                    .map(this::toDomainModel)
-                    .flatMap(DAOLoggingSupport::logAndSkipOnError)
-                    .filter(predicate)
-                    .collect(Collectors.toList());
-        });
+                            isEqualToWhenPresent(filterMap.getActiveAsInt()));
+        })
+                .stream()
+                .map(this::toDomainModel)
+                .flatMap(DAOLoggingSupport::logAndSkipOnError)
+                .filter(predicate)
+                .collect(Collectors.toList()));
     }
 
     @Override
     @Transactional
     public boolean isUpToDate(final LmsSetup lmsSetup) {
         try {
-            final LmsSetupRecord record = this.lmsSetupRecordMapper.selectByPrimaryKey(lmsSetup.id);
+            final LmsSetupRecord record = this.lmsSetupRecordMapper.selectByPrimaryKey(lmsSetup.id)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.LMS_SETUP,
+                            String.valueOf(lmsSetup.id)));
             if (lmsSetup.updateTime == null) {
                 return record.getUpdateTime() == null;
             }
@@ -211,23 +204,24 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
         return recordById(lmsSetup.id)
                 .map(rec -> {
 
-                    UpdateDSL.updateWithMapper(lmsSetupRecordMapper::update, lmsSetupRecord)
-                            .set(name).equalTo(lmsSetup.name)
-                            .set(lmsUrl).equalTo(lmsSetup.lmsApiUrl)
-                            .set(lmsClientname).equalTo(lmsSetup.lmsAuthName)
-                            .set(lmsClientsecret).equalTo(this.encryptForSave(lmsSetup.lmsAuthSecret))
-                            .set(lmsRestApiToken).equalTo(this.encryptForSave(lmsSetup.lmsRestApiToken))
-                            .set(lmsProxyHost).equalTo(lmsSetup.getProxyHost())
-                            .set(lmsProxyPort).equalTo(lmsSetup.getProxyPort())
-                            .set(lmsProxyAuthUsername).equalTo(lmsSetup.proxyAuthUsername)
-                            .set(lmsProxyAuthSecret).equalTo(this.encryptForSave(lmsSetup.proxyAuthSecret))
+                    lmsSetupRecordMapper.update(c -> c
+                            .set(name).equalToOrNull(lmsSetup.name)
+                            .set(lmsUrl).equalToOrNull(lmsSetup.lmsApiUrl)
+                            .set(lmsClientname).equalToOrNull(lmsSetup.lmsAuthName)
+                            .set(lmsClientsecret).equalToOrNull(this.encryptForSave(lmsSetup.lmsAuthSecret))
+                            .set(lmsRestApiToken).equalToOrNull(this.encryptForSave(lmsSetup.lmsRestApiToken))
+                            .set(lmsProxyHost).equalToOrNull(lmsSetup.getProxyHost())
+                            .set(lmsProxyPort).equalToOrNull(lmsSetup.getProxyPort())
+                            .set(lmsProxyAuthUsername).equalToOrNull(lmsSetup.proxyAuthUsername)
+                            .set(lmsProxyAuthSecret).equalToOrNull(this.encryptForSave(lmsSetup.proxyAuthSecret))
                             .set(updateTime).equalTo(System.currentTimeMillis())
                             .set(connectionId).equalToWhenPresent(createConnectionIdIfNotExists(lmsSetup.id))
-                            .where(LmsSetupRecordDynamicSqlSupport.id, isIn(lmsSetup.id))
-                            .build()
-                            .execute();
+                            .where(LmsSetupRecordDynamicSqlSupport.id, isIn(lmsSetup.id)));
 
-                    return this.lmsSetupRecordMapper.selectByPrimaryKey(lmsSetup.id);
+                    return this.lmsSetupRecordMapper.selectByPrimaryKey(lmsSetup.id)
+                            .orElseThrow(() -> new ResourceNotFoundException(
+                                    EntityType.LMS_SETUP,
+                                    String.valueOf(lmsSetup.id)));
                 })
                 .flatMap(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -278,12 +272,10 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
                 return Collections.emptyList();
             }
 
-            UpdateDSL.updateWithMapper(lmsSetupRecordMapper::update, lmsSetupRecord)
+            lmsSetupRecordMapper.update(c -> c
                     .set(updateTime).equalTo(System.currentTimeMillis())
                     .set(LmsSetupRecordDynamicSqlSupport.active).equalTo(BooleanUtils.toIntegerObject(active))
-                    .where(LmsSetupRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+                    .where(LmsSetupRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.LMS_SETUP))
@@ -296,12 +288,10 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
     public Result<LmsSetup> setIntegrationActive(final Long id, final boolean active) {
         return Result.tryCatch(() -> {
 
-            UpdateDSL.updateWithMapper(lmsSetupRecordMapper::update, lmsSetupRecord)
+            lmsSetupRecordMapper.update(c -> c
                     .set(updateTime).equalTo(System.currentTimeMillis())
                     .set(integrationActive).equalTo(BooleanUtils.toIntegerObject(active))
-                    .where(LmsSetupRecordDynamicSqlSupport.id, isEqualTo(id))
-                    .build()
-                    .execute();
+                    .where(LmsSetupRecordDynamicSqlSupport.id, isEqualTo(id)));
 
             return recordById(id).getOrThrow();
         })
@@ -313,11 +303,9 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
     @Transactional(readOnly = true)
     public boolean isIntegrationActive(final Long lmsSetupId) {
         try {
-            return this.lmsSetupRecordMapper.countByExample()
+            return this.lmsSetupRecordMapper.count(c -> c
                     .where(LmsSetupRecordDynamicSqlSupport.id, isEqualTo(lmsSetupId))
-                    .and(integrationActive, isEqualTo(BooleanUtils.toInteger(true)))
-                    .build()
-                    .execute() > 0;
+                    .and(integrationActive, isEqualTo(BooleanUtils.toInteger(true)))) > 0;
         } catch (final Exception e) {
             log.warn("Failed to verify if full LMS integration is active: {}", e.getMessage());
             return false;
@@ -331,11 +319,9 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
             return false;
         }
 
-        return this.lmsSetupRecordMapper.countByExample()
+        return this.lmsSetupRecordMapper.count(c -> c
                 .where(LmsSetupRecordDynamicSqlSupport.id, isEqualTo(Long.valueOf(modelId)))
-                .and(LmsSetupRecordDynamicSqlSupport.active, isEqualTo(BooleanUtils.toInteger(true)))
-                .build()
-                .execute() > 0;
+                .and(LmsSetupRecordDynamicSqlSupport.active, isEqualTo(BooleanUtils.toInteger(true)))) > 0;
     }
 
     @Override
@@ -348,10 +334,8 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
                 return Collections.emptyList();
             }
 
-            this.lmsSetupRecordMapper.deleteByExample()
-                    .where(LmsSetupRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.lmsSetupRecordMapper.delete(c -> c
+                    .where(LmsSetupRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.LMS_SETUP))
@@ -379,10 +363,8 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
                 return Collections.emptyList();
             }
 
-            return this.lmsSetupRecordMapper.selectByExample()
-                    .where(LmsSetupRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.lmsSetupRecordMapper.select(c -> c
+                    .where(LmsSetupRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -395,7 +377,8 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
     public Result<ClientCredentials> getLmsAPIAccessCredentials(final String lmsSetupId) {
         return Result.tryCatch(() -> {
             final LmsSetupRecord record = this.lmsSetupRecordMapper
-                    .selectByPrimaryKey(Long.parseLong(lmsSetupId));
+                    .selectByPrimaryKey(Long.parseLong(lmsSetupId))
+                    .orElseThrow(() -> new ResourceNotFoundException(EntityType.LMS_SETUP, lmsSetupId));
 
             return new ClientCredentials(
                     record.getLmsClientname(),
@@ -409,7 +392,8 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
     public Result<ProxyData> getLmsAPIAccessProxyData(final String lmsSetupId) {
         return Result.tryCatch(() -> {
             final LmsSetupRecord record = this.lmsSetupRecordMapper
-                    .selectByPrimaryKey(Long.parseLong(lmsSetupId));
+                    .selectByPrimaryKey(Long.parseLong(lmsSetupId))
+                    .orElseThrow(() -> new ResourceNotFoundException(EntityType.LMS_SETUP, lmsSetupId));
 
             if (StringUtils.isNoneBlank(record.getLmsProxyHost())) {
                 return new ProxyData(
@@ -425,11 +409,9 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
     }
 
     private Result<Collection<EntityDependency>> allIdsOfInstitution(final EntityKey institutionKey) {
-        return Result.tryCatch(() -> this.lmsSetupRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.lmsSetupRecordMapper.select(c -> c
                 .where(LmsSetupRecordDynamicSqlSupport.institutionId,
-                        isEqualTo(Long.valueOf(institutionKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.valueOf(institutionKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         institutionKey,
@@ -440,15 +422,10 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
     }
 
     private Result<LmsSetupRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-            final LmsSetupRecord record = this.lmsSetupRecordMapper.selectByPrimaryKey(id);
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.lmsSetupRecordMapper.selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         EntityType.LMS_SETUP,
-                        String.valueOf(id));
-            }
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     private Result<LmsSetup> toDomainModel(final LmsSetupRecord record) {
@@ -499,15 +476,12 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
     // if true an APIMessageException with a field validation error is thrown
     private void checkUniqueName(final LmsSetup lmsSetup) {
 
-        final Long otherWithSameName = this.lmsSetupRecordMapper
-                .countByExample()
-                .where(LmsSetupRecordDynamicSqlSupport.name, isEqualTo(lmsSetup.name))
-                .and(LmsSetupRecordDynamicSqlSupport.institutionId, isEqualTo(lmsSetup.institutionId))
-                .and(LmsSetupRecordDynamicSqlSupport.id, isNotEqualToWhenPresent(lmsSetup.id))
-                .build()
-                .execute();
+        final long otherWithSameName = this.lmsSetupRecordMapper
+                .count(c -> c.where(LmsSetupRecordDynamicSqlSupport.name, isEqualTo(lmsSetup.name))
+                        .and(LmsSetupRecordDynamicSqlSupport.institutionId, isEqualTo(lmsSetup.institutionId))
+                        .and(LmsSetupRecordDynamicSqlSupport.id, isNotEqualToWhenPresent(lmsSetup.id)));
 
-        if (otherWithSameName != null && otherWithSameName > 0) {
+        if (otherWithSameName > 0) {
             throw new APIMessageException(APIMessage.fieldValidationError(
                     Domain.LMS_SETUP.ATTR_NAME,
                     "lmsSetup:name:name.notunique"));

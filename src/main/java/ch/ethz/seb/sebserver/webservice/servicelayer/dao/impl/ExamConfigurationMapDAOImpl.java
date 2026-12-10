@@ -23,7 +23,6 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -100,10 +99,8 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
                 return Collections.emptyList();
             }
 
-            return this.examConfigurationMapRecordMapper.selectByExample()
-                    .where(ExamConfigurationMapRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.examConfigurationMapRecordMapper.select(c -> c
+                    .where(ExamConfigurationMapRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -118,7 +115,7 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
             final Predicate<ExamConfigurationMap> predicate) {
 
         return Result.tryCatch(() -> this.examConfigurationMapRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .where(
                         ExamConfigurationMapRecordDynamicSqlSupport.institutionId,
                         SqlBuilder.isEqualToWhenPresent(filterMap.getInstitutionId()))
@@ -127,9 +124,7 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
                         SqlBuilder.isEqualToWhenPresent(filterMap.getExamConfigExamId()))
                 .and(
                         ExamConfigurationMapRecordDynamicSqlSupport.configurationNodeId,
-                        SqlBuilder.isEqualToWhenPresent(filterMap.getExamConfigConfigId()))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualToWhenPresent(filterMap.getExamConfigConfigId())))
                 .stream()
                 .map(this::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -141,15 +136,13 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
     @Transactional(readOnly = true)
     public Result<ExamConfigurationMap> byMapping(final Long examId, final Long configurationNodeId) {
         return Result.tryCatch(() -> this.examConfigurationMapRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .where(
                         ExamConfigurationMapRecordDynamicSqlSupport.examId,
                         SqlBuilder.isEqualTo(examId))
                 .and(
                         ExamConfigurationMapRecordDynamicSqlSupport.configurationNodeId,
-                        SqlBuilder.isEqualTo(configurationNodeId))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualTo(configurationNodeId)))
                 .stream()
                 .map(this::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -160,15 +153,13 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
     @Transactional(readOnly = true)
     public Result<CharSequence> getConfigPasswordCipher(final Long examId, final Long configurationNodeId) {
         return Result.tryCatch(() -> this.examConfigurationMapRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .where(
                         ExamConfigurationMapRecordDynamicSqlSupport.examId,
                         SqlBuilder.isEqualTo(examId))
                 .and(
                         ExamConfigurationMapRecordDynamicSqlSupport.configurationNodeId,
-                        SqlBuilder.isEqualTo(configurationNodeId))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualTo(configurationNodeId)))
                 .stream()
                 .collect(Utils.toSingleton()))
                 .map(ExamConfigurationMapRecord::getEncryptSecret);
@@ -178,15 +169,13 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
     @Transactional(readOnly = true)
     public Result<Long> getDefaultConfigurationNode(final Long examId) {
         return Result.tryCatch(() -> this.examConfigurationMapRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .where(
                         ExamConfigurationMapRecordDynamicSqlSupport.examId,
                         SqlBuilder.isEqualTo(examId))
                 .and(
                         ExamConfigurationMapRecordDynamicSqlSupport.clientGroupId,
-                        SqlBuilder.isNull())
-                .build()
-                .execute()
+                        SqlBuilder.isNull()))
                 .stream()
                 .map(ExamConfigurationMapRecord::getConfigurationNodeId)
                 .collect(Utils.toSingleton()));
@@ -196,15 +185,13 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
     @Transactional(readOnly = true)
     public Result<Long> getConfigurationNodeIdForClientGroup(final Long examId, final Long clientGroupId) {
         return Result.tryCatch(() -> this.examConfigurationMapRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .where(
                         ExamConfigurationMapRecordDynamicSqlSupport.examId,
                         SqlBuilder.isEqualTo(examId))
                 .and(
                         ExamConfigurationMapRecordDynamicSqlSupport.clientGroupId,
-                        SqlBuilder.isEqualTo(clientGroupId))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualTo(clientGroupId)))
                 .stream()
                 .map(ExamConfigurationMapRecord::getConfigurationNodeId)
                 .collect(Utils.toSingleton()));
@@ -214,12 +201,10 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
     @Transactional(readOnly = true)
     public Result<Collection<Long>> getConfigurationNodeIds(final Long examId) {
         return Result.tryCatch(() -> this.examConfigurationMapRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .where(
                         ExamConfigurationMapRecordDynamicSqlSupport.examId,
-                        SqlBuilder.isEqualTo(examId))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualTo(examId)))
                 .stream()
                 .map(ExamConfigurationMapRecord::getConfigurationNodeId)
                 .collect(Collectors.toList()));
@@ -250,18 +235,23 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
     public Result<ExamConfigurationMap> save(final ExamConfigurationMap data) {
         return Result.tryCatch(() -> {
 
+            if (data.id == null) {
+                throw new IllegalArgumentException("ExamConfigurationMap.id is null");
+            }
+
             final String p =  (StringUtils.isNotBlank(data.encryptSecret))
                     ? getEncryptionPassword(data)
                     : null;
 
-            UpdateDSL.updateWithMapper(examConfigurationMapRecordMapper::update, examConfigurationMapRecord)
-                    .set(encryptSecret).equalTo(p )
+            examConfigurationMapRecordMapper.update(c -> c
+                    .set(encryptSecret).equalToOrNull(p )
                     .set(clientGroupId).equalToWhenPresent(data.clientGroupId)
-                    .where(id, isEqualTo(data.id))
-                    .build()
-                    .execute();
+                    .where(id, isEqualTo(data.id)));
 
-            return this.examConfigurationMapRecordMapper.selectByPrimaryKey(data.id);
+            return this.examConfigurationMapRecordMapper.selectByPrimaryKey(data.id)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.EXAM_CONFIGURATION_MAP,
+                            String.valueOf(data.id)));
         })
                 .flatMap(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -278,18 +268,14 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
             }
 
             // get all involved configurations
-            final List<Long> configIds = this.examConfigurationMapRecordMapper.selectByExample()
-                    .where(ExamConfigurationMapRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute()
+            final List<Long> configIds = this.examConfigurationMapRecordMapper.select(c -> c
+                    .where(ExamConfigurationMapRecordDynamicSqlSupport.id, isIn(ids)))
                     .stream()
                     .map(ExamConfigurationMapRecord::getConfigurationNodeId)
                     .collect(Collectors.toList());
 
-            this.examConfigurationMapRecordMapper.deleteByExample()
-                    .where(ExamConfigurationMapRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.examConfigurationMapRecordMapper.delete(c -> c
+                    .where(ExamConfigurationMapRecordDynamicSqlSupport.id, isIn(ids)));
 
             updateConfigurationStates(configIds)
                     .onError(error -> log.error("Unexpected error while update exam configuration state: ", error));
@@ -329,12 +315,10 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
     @Transactional(readOnly = true)
     public Result<Collection<Long>> getExamIdsForConfigNodeId(final Long configurationNodeId) {
         return Result.tryCatch(() -> this.examConfigurationMapRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .where(
                         ExamConfigurationMapRecordDynamicSqlSupport.configurationNodeId,
-                        isEqualTo(configurationNodeId))
-                .build()
-                .execute()
+                        isEqualTo(configurationNodeId)))
                 .stream()
                 .map(ExamConfigurationMapRecord::getExamId)
                 .collect(Collectors.toList()));
@@ -347,7 +331,7 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
                 .leftJoin(ConfigurationRecordDynamicSqlSupport.configurationRecord)
                 .on(
                         ConfigurationRecordDynamicSqlSupport.configurationNodeId,
-                        equalTo(ConfigurationNodeRecordDynamicSqlSupport.id))
+                        isEqualTo(ConfigurationNodeRecordDynamicSqlSupport.id))
                 .where(
                         ConfigurationRecordDynamicSqlSupport.id,
                         isEqualTo(configurationId))
@@ -361,12 +345,10 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<Boolean> checkNoActiveExamReferences(final Long configurationNodeId) {
-        return Result.tryCatch(() -> this.examConfigurationMapRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.examConfigurationMapRecordMapper.select(c -> c
                 .where(
                         ExamConfigurationMapRecordDynamicSqlSupport.configurationNodeId,
-                        isEqualTo(configurationNodeId))
-                .build()
-                .execute()
+                        isEqualTo(configurationNodeId)))
                 .stream()
                 .noneMatch(rec -> isExamActive(rec.getExamId())));
     }
@@ -388,19 +370,15 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
 
             // get all involved configurations
             final List<Long> configIds = this.examConfigurationMapRecordMapper
-                    .selectByExample()
-                    .where(ExamConfigurationMapRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute()
+                    .select(c -> c
+                    .where(ExamConfigurationMapRecordDynamicSqlSupport.id, isIn(ids)))
                     .stream()
                     .map(ExamConfigurationMapRecord::getConfigurationNodeId)
                     .collect(Collectors.toList());
 
             this.examConfigurationMapRecordMapper
-                    .deleteByExample()
-                    .where(ExamConfigurationMapRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+                    .delete(c -> c
+                    .where(ExamConfigurationMapRecordDynamicSqlSupport.id, isIn(ids)));
 
             updateConfigurationStates(configIds)
                     .onError(error -> log.error("Unexpected error while update exam configuration state: ", error));
@@ -416,22 +394,18 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
     @Transactional(readOnly = true)
     public Result<Collection<ExamConfigurationMap>> allOfExam(final Long examId) {
         return Result.tryCatch(() -> this.examConfigurationMapRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .where(
                         ExamConfigurationMapRecordDynamicSqlSupport.examId,
-                        SqlBuilder.isEqualTo(examId))
-                .build()
-                .execute())
+                        SqlBuilder.isEqualTo(examId))))
                 .flatMap(this::toDomainModel);
     }
 
     private boolean isExamActive(final Long examId) {
         try {
-            return this.examRecordMapper.countByExample()
+            return this.examRecordMapper.count(c -> c
                     .where(ExamRecordDynamicSqlSupport.id, isEqualTo(examId))
-                    .and(ExamRecordDynamicSqlSupport.status, isIn(Exam.ACTIVE_STATE_NAMES))
-                    .build()
-                    .execute() >= 1;
+                    .and(ExamRecordDynamicSqlSupport.status, isIn(Exam.ACTIVE_STATE_NAMES))) >= 1;
         } catch (final Exception e) {
             log.warn("Failed to check exam status for exam: {}", examId, e);
             return false;
@@ -439,16 +413,11 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
     }
 
     private Result<ExamConfigurationMapRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-            final ExamConfigurationMapRecord record = this.examConfigurationMapRecordMapper
-                    .selectByPrimaryKey(id);
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.examConfigurationMapRecordMapper
+                .selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         EntityType.EXAM_CONFIGURATION_MAP,
-                        String.valueOf(id));
-            }
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     private Result<Collection<ExamConfigurationMap>> toDomainModel(
@@ -464,10 +433,13 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
         return Result.tryCatch(() -> {
 
             final ConfigurationNodeRecord config = this.configurationNodeRecordMapper
-                    .selectByPrimaryKey(record.getConfigurationNodeId());
+                    .selectByPrimaryKey(record.getConfigurationNodeId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.CONFIGURATION_NODE,
+                            String.valueOf(record.getConfigurationNodeId())));
             final String status = config.getStatus();
 
-            final ExamRecord exam = examRecordMapper.selectByPrimaryKey(record.getExamId());
+            final ExamRecord exam = examRecordMapper.selectByPrimaryKey(record.getExamId()).orElse(null);
             final String configPWD = (record.getEncryptSecret() != null)
                     ? this.clientCredentialService.decrypt(record.getEncryptSecret()).getOr(record.getEncryptSecret()).toString()
                     : null;
@@ -494,25 +466,19 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
     private Result<ExamConfigurationMap> checkMappingIntegrity(final ExamConfigurationMap data) {
         return Result.tryCatch(() -> {
             final ConfigurationNodeRecord config =
-                    this.configurationNodeRecordMapper.selectByPrimaryKey(data.configurationNodeId);
-
-            if (config == null) {
-                throw new ResourceNotFoundException(
-                        EntityType.CONFIGURATION_NODE,
-                        String.valueOf(data.configurationNodeId));
-            }
+                    this.configurationNodeRecordMapper.selectByPrimaryKey(data.configurationNodeId)
+                            .orElseThrow(() -> new ResourceNotFoundException(
+                                    EntityType.CONFIGURATION_NODE,
+                                    String.valueOf(data.configurationNodeId)));
 
             if (config.getInstitutionId().longValue() != data.institutionId.longValue()) {
                 throw new IllegalArgumentException("Institutional integrity constraint violation");
             }
 
-            final ExamRecord exam = this.examRecordMapper.selectByPrimaryKey(data.examId);
-
-            if (exam == null) {
-                throw new ResourceNotFoundException(
-                        EntityType.EXAM,
-                        String.valueOf(data.configurationNodeId));
-            }
+            final ExamRecord exam = this.examRecordMapper.selectByPrimaryKey(data.examId)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.EXAM,
+                            String.valueOf(data.configurationNodeId)));
 
             if (exam.getInstitutionId().longValue() != data.institutionId.longValue()) {
                 throw new IllegalArgumentException("Institutional integrity constraint violation");
@@ -524,12 +490,10 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
 
     private Result<Collection<EntityDependency>> allIdsOfInstitution(final EntityKey institutionKey) {
         return Result.tryCatch(() -> toDependencies(
-                this.examConfigurationMapRecordMapper.selectByExample()
+                this.examConfigurationMapRecordMapper.select(c -> c
                         .where(
                                 ExamConfigurationMapRecordDynamicSqlSupport.institutionId,
-                                isEqualTo(Long.valueOf(institutionKey.modelId)))
-                        .build()
-                        .execute(),
+                                isEqualTo(Long.valueOf(institutionKey.modelId)))),
                 institutionKey));
     }
 
@@ -547,51 +511,43 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
             }
 
             return toDependencies(
-                    this.examConfigurationMapRecordMapper.selectByExample()
+                    this.examConfigurationMapRecordMapper.select(c -> c
                             .where(
                                     ExamConfigurationMapRecordDynamicSqlSupport.examId,
-                                    isIn(examsIds))
-                            .build()
-                            .execute(),
+                                    isIn(examsIds))),
                     userKey);
         });
     }
 
     private Result<Collection<EntityDependency>> allIdsOfLmsSetup(final EntityKey lmsSetupKey) {
         return Result.tryCatch(() -> toDependencies(
-                this.examConfigurationMapRecordMapper.selectByExample()
+                this.examConfigurationMapRecordMapper.select(c -> c
                         .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                         .on(
                                 ExamRecordDynamicSqlSupport.id,
-                                equalTo(ExamConfigurationMapRecordDynamicSqlSupport.examId))
+                                isEqualTo(ExamConfigurationMapRecordDynamicSqlSupport.examId))
 
                         .where(
                                 ExamRecordDynamicSqlSupport.lmsSetupId,
-                                isEqualTo(Long.valueOf(lmsSetupKey.modelId)))
-                        .build()
-                        .execute(),
+                                isEqualTo(Long.valueOf(lmsSetupKey.modelId)))),
                 lmsSetupKey));
     }
 
     private Result<Collection<EntityDependency>> allIdsOfExam(final EntityKey examKey) {
         return Result.tryCatch(() -> toDependencies(
-                this.examConfigurationMapRecordMapper.selectByExample()
+                this.examConfigurationMapRecordMapper.select(c -> c
                         .where(
                                 ExamConfigurationMapRecordDynamicSqlSupport.examId,
-                                isEqualTo(Long.valueOf(examKey.modelId)))
-                        .build()
-                        .execute(),
+                                isEqualTo(Long.valueOf(examKey.modelId)))),
                 examKey));
     }
 
     private Result<Collection<EntityDependency>> allIdsOfConfig(final EntityKey configKey) {
         return Result.tryCatch(() -> toDependencies(
-                this.examConfigurationMapRecordMapper.selectByExample()
+                this.examConfigurationMapRecordMapper.select(c -> c
                         .where(
                                 ExamConfigurationMapRecordDynamicSqlSupport.configurationNodeId,
-                                isEqualTo(Long.valueOf(configKey.modelId)))
-                        .build()
-                        .execute(),
+                                isEqualTo(Long.valueOf(configKey.modelId)))),
                 configKey));
     }
 
@@ -620,7 +576,7 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
 
     private String getEncryptionPassword(final ExamConfigurationMap examConfigurationMap) {
         if (examConfigurationMap.hasEncryptionSecret() &&
-                !examConfigurationMap.encryptSecret.equals(examConfigurationMap.confirmEncryptSecret)) {
+                Objects.equals(examConfigurationMap.encryptSecret, examConfigurationMap.confirmEncryptSecret)) {
             throw new APIMessageException(ErrorMessage.PASSWORD_MISMATCH);
         }
 
@@ -636,10 +592,8 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
             return configIds
                     .stream()
                     .map(id -> {
-                        final long assignments = this.examConfigurationMapRecordMapper.countByExample()
-                                .where(ExamConfigurationMapRecordDynamicSqlSupport.configurationNodeId, isEqualTo(id))
-                                .build()
-                                .execute();
+                        final long assignments = this.examConfigurationMapRecordMapper.count(c -> c
+                                .where(ExamConfigurationMapRecordDynamicSqlSupport.configurationNodeId, isEqualTo(id)));
                         if (assignments <= 0) {
                             final ConfigurationNodeRecord newRecord = new ConfigurationNodeRecord(
                                     id,

@@ -106,7 +106,7 @@ public abstract class ActivatableEntityController<T extends GrantEntity & Activa
                 pageNumber,
                 pageSize,
                 sort,
-                getSQLTableOfEntity().tableNameAtRuntime(),
+                getSQLTableOfEntity().tableName(),
                 () -> getAll(filterMap)).getOrThrow();
     }
 
@@ -155,7 +155,7 @@ public abstract class ActivatableEntityController<T extends GrantEntity & Activa
                 pageNumber,
                 pageSize,
                 sort,
-                getSQLTableOfEntity().tableNameAtRuntime(),
+                getSQLTableOfEntity().tableName(),
                 () -> getAll(filterMap)).getOrThrow();
     }
 

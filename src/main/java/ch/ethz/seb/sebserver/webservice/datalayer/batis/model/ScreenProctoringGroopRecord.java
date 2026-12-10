@@ -3,31 +3,31 @@ package ch.ethz.seb.sebserver.webservice.datalayer.batis.model;
 import jakarta.annotation.Generated;
 
 public class ScreenProctoringGroopRecord {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.id")
     private Long id;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.exam_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.exam_id")
     private Long examId;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.uuid")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.uuid")
     private String uuid;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.name")
     private String name;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.size")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.size")
     private Integer size;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.data")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.data")
     private String data;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.is_fallback")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.is_fallback")
     private Integer isFallback;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.seb_group_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.seb_group_id")
     private Long sebGroupId;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: screen_proctoring_group")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source Table: screen_proctoring_group")
     public ScreenProctoringGroopRecord(Long id, Long examId, String uuid, String name, Integer size, String data, Integer isFallback, Long sebGroupId) {
         this.id = id;
         this.examId = examId;
@@ -39,53 +39,93 @@ public class ScreenProctoringGroopRecord {
         this.sebGroupId = sebGroupId;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source Table: screen_proctoring_group")
+    public ScreenProctoringGroopRecord() {
+        super();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.id")
     public Long getId() {
         return id;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.exam_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.id")
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.exam_id")
     public Long getExamId() {
         return examId;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.uuid")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.exam_id")
+    public void setExamId(Long examId) {
+        this.examId = examId;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.uuid")
     public String getUuid() {
         return uuid;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.uuid")
+    public void setUuid(String uuid) {
+        this.uuid = uuid == null ? null : uuid.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.name")
     public String getName() {
         return name;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.size")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.name")
+    public void setName(String name) {
+        this.name = name == null ? null : name.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.size")
     public Integer getSize() {
         return size;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.data")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.size")
+    public void setSize(Integer size) {
+        this.size = size;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.data")
     public String getData() {
         return data;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.is_fallback")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.data")
+    public void setData(String data) {
+        this.data = data == null ? null : data.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.is_fallback")
     public Integer getIsFallback() {
         return isFallback;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source field: screen_proctoring_group.seb_group_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.is_fallback")
+    public void setIsFallback(Integer isFallback) {
+        this.isFallback = isFallback;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.seb_group_id")
     public Long getSebGroupId() {
         return sebGroupId;
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table screen_proctoring_group
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source field: screen_proctoring_group.seb_group_id")
+    public void setSebGroupId(Long sebGroupId) {
+        this.sebGroupId = sebGroupId;
+    }
+
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source Table: screen_proctoring_group")
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append(getClass().getSimpleName());
@@ -103,13 +143,8 @@ public class ScreenProctoringGroopRecord {
         return sb.toString();
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table screen_proctoring_group
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source Table: screen_proctoring_group")
     public boolean equals(Object that) {
         if (this == that) {
             return true;
@@ -131,13 +166,8 @@ public class ScreenProctoringGroopRecord {
             && (this.getSebGroupId() == null ? other.getSebGroupId() == null : this.getSebGroupId().equals(other.getSebGroupId()));
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table screen_proctoring_group
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8176186+01:00", comments="Source Table: screen_proctoring_group")
     public int hashCode() {
         final int prime = 31;
         int result = 1;
