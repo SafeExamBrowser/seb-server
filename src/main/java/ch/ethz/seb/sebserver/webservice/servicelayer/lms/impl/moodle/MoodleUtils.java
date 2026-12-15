@@ -314,7 +314,10 @@ public abstract class MoodleUtils {
                     if (startTime == null) {
                         if (  courseData.time_created != null) {
                             startTime = Utils.toDateTimeUTCUnix(courseData.time_created);
-                        } else {
+                        }
+
+                        // if start time still is null skip the quiz
+                        if (startTime == null) {
                             log.warn(
                                     "Failed to verify quiz start time for quiz: {}:{} time_open, start_date and time_created are all missing! Skip this quiz",
                                     courseQuizData.id,
