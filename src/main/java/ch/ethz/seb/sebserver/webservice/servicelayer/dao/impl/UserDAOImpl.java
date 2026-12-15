@@ -28,9 +28,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
+import org.mybatis.dynamic.sql.dsl.SelectDSL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
@@ -53,6 +51,7 @@ import ch.ethz.seb.sebserver.webservice.servicelayer.authorization.impl.SEBServe
 import ch.ethz.seb.sebserver.webservice.servicelayer.bulkaction.impl.BulkAction;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.DAOLoggingSupport;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.FilterMap;
+import ch.ethz.seb.sebserver.webservice.servicelayer.dao.ResourceNotFoundException;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.TransactionHandler;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.UserDAO;
 
@@ -95,7 +94,8 @@ public class UserDAOImpl implements UserDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<UserInfo> byPK(final Long id) {
-        return Result.tryCatch(() -> this.userRecordMapper.selectByPrimaryKey(id))
+        return Result.tryCatch(() -> this.userRecordMapper.selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(EntityType.USER, String.valueOf(id))))
                 .flatMap(this::toDomainModel);
     }
 
@@ -133,10 +133,7 @@ public class UserDAOImpl implements UserDAO {
         return getSingleResource(
                 username,
                 this.userRecordMapper
-                        .selectByExample()
-                        .where(UserRecordDynamicSqlSupport.username, isEqualTo(username))
-                        .build()
-                        .execute())
+                        .select(c -> c.where(UserRecordDynamicSqlSupport.username, isEqualTo(username))))
                                 .flatMap(this::sebServerUserFromRecord);
     }
 
@@ -146,21 +143,17 @@ public class UserDAOImpl implements UserDAO {
         return Result.tryCatch(() -> {
 
             final List<UserRecord> records = (active != null)
-                    ? this.userRecordMapper.selectByExample()
+                    ? this.userRecordMapper.select(c -> c
                             .where(
                                     UserRecordDynamicSqlSupport.institutionId,
                                     isEqualToWhenPresent(institutionId))
                             .and(
                                     UserRecordDynamicSqlSupport.active,
-                                    isEqualToWhenPresent(BooleanUtils.toIntegerObject(active)))
-                            .build()
-                            .execute()
-                    : this.userRecordMapper.selectByExample()
+                                    isEqualToWhenPresent(BooleanUtils.toIntegerObject(active))))
+                    : this.userRecordMapper.select(c -> c
                             .where(
                                     UserRecordDynamicSqlSupport.institutionId,
-                                    isEqualToWhenPresent(institutionId))
-                            .build()
-                            .execute();
+                                    isEqualToWhenPresent(institutionId)));
 
             return records.stream()
                     .map(this::toDomainModel)
@@ -184,22 +177,21 @@ public class UserDAOImpl implements UserDAO {
 
             // If institution is available, join with institution table
             // otherwise no join
-            final QueryExpressionDSL<MyBatis3SelectModelAdapter<List<UserRecord>>>.QueryExpressionWhereBuilder sqlWhereClause =
+            return this.userRecordMapper.select(c -> {
+                final SelectDSL.QueryExpressionWhereBuilder sqlWhereClause =
                     (filterMap.getBoolean(FilterMap.ATTR_ADD_INSITUTION_JOIN))
-                            ? this.userRecordMapper
-                                    .selectByExample()
+                            ? c
                                     .join(InstitutionRecordDynamicSqlSupport.institutionRecord)
                                     .on(InstitutionRecordDynamicSqlSupport.id,
-                                            SqlBuilder.equalTo(UserRecordDynamicSqlSupport.institutionId))
+                                            SqlBuilder.isEqualTo(UserRecordDynamicSqlSupport.institutionId))
                                     .where(
                                             UserRecordDynamicSqlSupport.active,
                                             isEqualToWhenPresent(filterMap.getActiveAsInt()))
-                            : this.userRecordMapper
-                                    .selectByExample()
+                            : c
                                     .where(
                                             UserRecordDynamicSqlSupport.active,
                                             isEqualToWhenPresent(filterMap.getActiveAsInt()));
-            return sqlWhereClause
+                return sqlWhereClause
                     .and(
                             UserRecordDynamicSqlSupport.institutionId,
                             isEqualToWhenPresent(filterMap.getInstitutionId()))
@@ -217,9 +209,8 @@ public class UserDAOImpl implements UserDAO {
                             isLikeWhenPresent(filterMap.getUserEmail()))
                     .and(
                             UserRecordDynamicSqlSupport.language,
-                            isLikeWhenPresent(filterMap.getUserLanguage()))
-                    .build()
-                    .execute()
+                            isLikeWhenPresent(filterMap.getUserLanguage()));
+            })
                     .stream()
                     .map(this::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -261,7 +252,8 @@ public class UserDAOImpl implements UserDAO {
             this.userRecordMapper.insert(recordToSave);
             final Long newUserPK = recordToSave.getId();
             final UserRecord newRecord = this.userRecordMapper
-                    .selectByPrimaryKey(newUserPK);
+                    .selectByPrimaryKey(newUserPK)
+                    .orElseThrow(() -> new ResourceNotFoundException(EntityType.USER, String.valueOf(newUserPK)));
             insertRolesForUser(newUserPK, userMod.roles);
             return newRecord;
 
@@ -276,13 +268,14 @@ public class UserDAOImpl implements UserDAO {
         return recordByUUID(modelId)
                 .map(record -> {
 
-                    UpdateDSL.updateWithMapper(userRecordMapper::update, userRecord)
+                    userRecordMapper.update(c -> c
                             .set(password).equalTo(this.userPasswordEncoder.encode(newPassword))
-                            .where(id, isEqualTo(record::getId))
-                            .build()
-                            .execute();
+                            .where(id, isEqualTo(record::getId)));
 
-                    return this.userRecordMapper.selectByPrimaryKey(record.getId());
+                    return this.userRecordMapper.selectByPrimaryKey(record.getId())
+                            .orElseThrow(() -> new ResourceNotFoundException(
+                                    EntityType.USER,
+                                    String.valueOf(record.getId())));
                 })
                 .flatMap(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -297,16 +290,14 @@ public class UserDAOImpl implements UserDAO {
                     checkUniqueUsername(userInfo);
                     checkUniqueMailAddress(userInfo);
 
-                    UpdateDSL.updateWithMapper(userRecordMapper::update, userRecord)
-                            .set(name).equalTo(userInfo.name)
-                            .set(surname).equalTo(userInfo.surname)
-                            .set(username).equalTo(userInfo.username)
-                            .set(email).equalTo(userInfo.email)
+                    userRecordMapper.update(c -> c
+                            .set(name).equalToOrNull(userInfo.name)
+                            .set(surname).equalToOrNull(userInfo.surname)
+                            .set(username).equalToOrNull(userInfo.username)
+                            .set(email).equalToOrNull(userInfo.email)
                             .set(language).equalTo(userInfo.language.toLanguageTag())
                             .set(timezone).equalTo(userInfo.timeZone.getID())
-                            .where(id, isEqualTo(record.getId()))
-                            .build()
-                            .execute();
+                            .where(id, isEqualTo(record.getId())));
 
                     // Check Roles If SEB_SERVER_ADMIN, keep other roles from old account
                     // If the user has no SEB_SERVER_ADMIN. change the roles
@@ -314,7 +305,10 @@ public class UserDAOImpl implements UserDAO {
                         updateRolesForUser(record.getId(), userInfo.roles);
                     }
 
-                    return this.userRecordMapper.selectByPrimaryKey(record.getId());
+                    return this.userRecordMapper.selectByPrimaryKey(record.getId())
+                            .orElseThrow(() -> new ResourceNotFoundException(
+                                    EntityType.USER,
+                                    String.valueOf(record.getId())));
                 })
                 .flatMap(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -330,16 +324,12 @@ public class UserDAOImpl implements UserDAO {
                 return Collections.emptyList();
             }
 
-            UpdateDSL.updateWithMapper(userRecordMapper::update, userRecord)
+            userRecordMapper.update(c -> c
                     .set(UserRecordDynamicSqlSupport.active).equalTo(BooleanUtils.toIntegerObject(active))
-                    .where(id, isIn(ids))
-                    .build()
-                    .execute();
+                    .where(id, isIn(ids)));
 
-            return this.userRecordMapper.selectByExample()
-                    .where(UserRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute()
+            return this.userRecordMapper
+                    .select(c -> c.where(UserRecordDynamicSqlSupport.id, isIn(ids)))
                     .stream()
                     .map(record -> new EntityKey(record.getUuid(), EntityType.USER))
                     .collect(Collectors.toList());
@@ -353,11 +343,9 @@ public class UserDAOImpl implements UserDAO {
             return false;
         }
 
-        return this.userRecordMapper.countByExample()
+        return this.userRecordMapper.count(c -> c
                 .where(UserRecordDynamicSqlSupport.id, isEqualTo(Long.valueOf(modelId)))
-                .and(UserRecordDynamicSqlSupport.active, isEqualTo(BooleanUtils.toInteger(true)))
-                .build()
-                .execute() > 0;
+                .and(UserRecordDynamicSqlSupport.active, isEqualTo(BooleanUtils.toInteger(true)))) > 0;
     }
 
     @Override
@@ -371,22 +359,16 @@ public class UserDAOImpl implements UserDAO {
             }
 
             // get all user records for later processing
-            final List<UserRecord> users = this.userRecordMapper.selectByExample()
-                    .where(UserRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            final List<UserRecord> users = this.userRecordMapper
+                    .select(c -> c.where(UserRecordDynamicSqlSupport.id, isIn(ids)));
 
             // first delete assigned user roles
-            this.roleRecordMapper.deleteByExample()
-                    .where(RoleRecordDynamicSqlSupport.userId, isIn(ids))
-                    .build()
-                    .execute();
+            this.roleRecordMapper
+                    .delete(c -> c.where(RoleRecordDynamicSqlSupport.userId, isIn(ids)));
 
             // then delete the user account
-            this.userRecordMapper.deleteByExample()
-                    .where(UserRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.userRecordMapper
+                    .delete(c -> c.where(UserRecordDynamicSqlSupport.id, isIn(ids)));
 
             return users.stream()
                     .map(rec -> new EntityKey(rec.getUuid(), EntityType.USER))
@@ -410,10 +392,9 @@ public class UserDAOImpl implements UserDAO {
             final Long lmsSetupId) {
         
         return Result.tryCatch(() -> this.userRecordMapper
-                .selectByExample()
-                .where(uuid, isLike(adHocTeacherIdPrefix + Constants.PERCENTAGE))
-                .build()
-                .execute()
+                .select(c -> c.where(
+                        uuid,
+                        isLike(adHocTeacherIdPrefix + Constants.PERCENTAGE)))
                 .stream()
                 .map(record -> new EntityKey(record.getUuid(), EntityType.USER))
                 .collect(Collectors.toSet())
@@ -424,18 +405,13 @@ public class UserDAOImpl implements UserDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<Collection<String>> getAllActiveUsersUUID() {
-        return Result.tryCatch(() -> {
-
-            return this.userRecordMapper
-                    .selectByExample()
-                    .where(UserRecordDynamicSqlSupport.active, isEqualTo(BooleanUtils.toIntegerObject(true)))
-                    .build()
-                    .execute()
-                    .stream()
-                    .map(UserRecord::getUuid)
-                    .toList();
-
-        });
+        return Result.tryCatch(() -> this.userRecordMapper
+                .select(c -> c.where(
+                        UserRecordDynamicSqlSupport.active,
+                        isEqualTo(BooleanUtils.toIntegerObject(true))))
+                .stream()
+                .map(UserRecord::getUuid)
+                .toList());
     }
 
     @Override
@@ -464,12 +440,9 @@ public class UserDAOImpl implements UserDAO {
             }
 
             // then check if it has SUPPORTER_ROLES role
-            final Long count = roleRecordMapper
-                    .countByExample()
-                    .where(RoleRecordDynamicSqlSupport.userId, isEqualTo(ids.getFirst()))
-                    .and(RoleRecordDynamicSqlSupport.roleName, isIn(SUPPORTER_ROLES))
-                    .build()
-                    .execute();
+            final long count = roleRecordMapper
+                    .count(c -> c.where(RoleRecordDynamicSqlSupport.userId, isEqualTo(ids.getFirst()))
+                    .and(RoleRecordDynamicSqlSupport.roleName, isIn(SUPPORTER_ROLES)));
 
             return count >= 1;
 
@@ -501,10 +474,8 @@ public class UserDAOImpl implements UserDAO {
                 return Collections.emptyList();
             }
 
-            return this.userRecordMapper.selectByExample()
-                    .where(InstitutionRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.userRecordMapper
+                    .select(c -> c.where(UserRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -544,10 +515,8 @@ public class UserDAOImpl implements UserDAO {
     private void updateRolesForUser(final Long userId, @NotNull final Set<String> roles) {
         try {
             // first delete old roles
-            this.roleRecordMapper.deleteByExample()
-                    .where(RoleRecordDynamicSqlSupport.userId, isEqualTo(userId))
-                    .build()
-                    .execute();
+            this.roleRecordMapper
+                    .delete(c -> c.where(RoleRecordDynamicSqlSupport.userId, isEqualTo(userId)));
 
             insertRolesForUser(userId, roles);
         } catch (Exception e) {
@@ -558,11 +527,9 @@ public class UserDAOImpl implements UserDAO {
 
 
     private Result<Collection<EntityDependency>> allIdsOfInstitution(final EntityKey institutionKey) {
-        return Result.tryCatch(() -> this.userRecordMapper.selectByExample()
-                .where(UserRecordDynamicSqlSupport.institutionId,
-                        isEqualTo(Long.valueOf(institutionKey.modelId)))
-                .build()
-                .execute()
+        return Result.tryCatch(() -> this.userRecordMapper
+                .select(c -> c.where(UserRecordDynamicSqlSupport.institutionId,
+                        isEqualTo(Long.valueOf(institutionKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         institutionKey,
@@ -582,27 +549,19 @@ public class UserDAOImpl implements UserDAO {
         return getSingleResource(
                 username,
                 this.userRecordMapper
-                        .selectByExample()
-                        .where(UserRecordDynamicSqlSupport.username, isEqualTo(username))
-                        .build()
-                        .execute());
+                        .select(c -> c.where(UserRecordDynamicSqlSupport.username, isEqualTo(username))));
     }
 
     private Result<UserRecord> recordByUUID(final String uuid) {
         return getSingleResource(
                 uuid,
                 this.userRecordMapper
-                        .selectByExample()
-                        .where(UserRecordDynamicSqlSupport.uuid, isEqualTo(uuid))
-                        .build()
-                        .execute());
+                        .select(c -> c.where(UserRecordDynamicSqlSupport.uuid, isEqualTo(uuid))));
     }
 
     private List<RoleRecord> getRoles(final UserRecord record) {
-        return this.roleRecordMapper.selectByExample()
-                .where(RoleRecordDynamicSqlSupport.userId, isEqualTo(record.getId()))
-                .build()
-                .execute();
+        return this.roleRecordMapper
+                .select(c -> c.where(RoleRecordDynamicSqlSupport.userId, isEqualTo(record.getId())));
     }
 
     private Result<UserInfo> toDomainModel(final UserRecord record) {
@@ -647,10 +606,7 @@ public class UserDAOImpl implements UserDAO {
         try {
 
             return this.featurePrivilegeRecordMapper
-                    .selectByExample()
-                    .where(FeaturePrivilegeRecordDynamicSqlSupport.userUuid, isEqualTo(uuid))
-                    .build()
-                    .execute()
+                    .select(c -> c.where(FeaturePrivilegeRecordDynamicSqlSupport.userUuid, isEqualTo(uuid)))
                     .stream()
                     .map(this::toFeaturePrivilegeModel)
                     .collect(Collectors.toList());
@@ -667,10 +623,7 @@ public class UserDAOImpl implements UserDAO {
         try {
 
             return this.entityPrivilegeRecordMapper
-                    .selectByExample()
-                    .where(EntityPrivilegeRecordDynamicSqlSupport.userUuid, isEqualTo(uuid))
-                    .build()
-                    .execute()
+                    .select(c -> c.where(EntityPrivilegeRecordDynamicSqlSupport.userUuid, isEqualTo(uuid)))
                     .stream()
                     .map(this::toEntityPrivilegeModel)
                     .collect(Collectors.toList());
@@ -707,14 +660,11 @@ public class UserDAOImpl implements UserDAO {
 
     private void checkUniqueUsername(final UserAccount userAccount) {
         // check same username already exists
-        final Long otherUsersWithSameName = this.userRecordMapper
-                .countByExample()
-                .where(UserRecordDynamicSqlSupport.username, isEqualTo(userAccount.getUsername()))
-                .and(UserRecordDynamicSqlSupport.uuid, isNotEqualToWhenPresent(userAccount.getModelId()))
-                .build()
-                .execute();
+        final long otherUsersWithSameName = this.userRecordMapper
+                .count(c -> c.where(UserRecordDynamicSqlSupport.username, isEqualTo(userAccount.getUsername()))
+                .and(UserRecordDynamicSqlSupport.uuid, isNotEqualToWhenPresent(userAccount.getModelId())));
 
-        if (otherUsersWithSameName != null && otherUsersWithSameName > 0) {
+        if (otherUsersWithSameName > 0) {
             throw new APIMessageException(APIMessage.fieldValidationError(
                     Domain.USER.ATTR_USERNAME,
                     "user:username:username.notunique"));
@@ -727,14 +677,11 @@ public class UserDAOImpl implements UserDAO {
         }
 
         // check same email already exists
-        final Long otherUsersWithSameName = this.userRecordMapper
-                .countByExample()
-                .where(UserRecordDynamicSqlSupport.email, isEqualTo(userAccount.getEmail()))
-                .and(UserRecordDynamicSqlSupport.uuid, isNotEqualToWhenPresent(userAccount.getModelId()))
-                .build()
-                .execute();
+        final long otherUsersWithSameName = this.userRecordMapper
+                .count(c -> c.where(UserRecordDynamicSqlSupport.email, isEqualTo(userAccount.getEmail()))
+                .and(UserRecordDynamicSqlSupport.uuid, isNotEqualToWhenPresent(userAccount.getModelId())));
 
-        if (otherUsersWithSameName != null && otherUsersWithSameName > 0) {
+        if (otherUsersWithSameName > 0) {
             throw new APIMessageException(APIMessage.fieldValidationError(
                     Domain.USER.ATTR_EMAIL,
                     "user:email:email.notunique"));

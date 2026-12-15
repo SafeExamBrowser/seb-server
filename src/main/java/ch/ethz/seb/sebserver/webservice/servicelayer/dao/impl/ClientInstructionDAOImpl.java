@@ -37,6 +37,7 @@ import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ClientInstruction
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ClientInstructionRecordMapper;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.ClientInstructionRecord;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.ClientInstructionDAO;
+import ch.ethz.seb.sebserver.webservice.servicelayer.dao.ResourceNotFoundException;
 
 @Lazy
 @Component
@@ -61,11 +62,8 @@ public class ClientInstructionDAOImpl implements ClientInstructionDAO {
         return Result.tryCatch(() -> {
             final long millisNowMinusOneMinute = DateTime.now(DateTimeZone.UTC).minusMinutes(1).getMillis();
             return this.clientInstructionRecordMapper
-                    .selectByExample()
-                    .where(ClientInstructionRecordDynamicSqlSupport.timestamp,
-                            SqlBuilder.isGreaterThanOrEqualTo(millisNowMinusOneMinute))
-                    .build()
-                    .execute();
+                    .select(c -> c.where(ClientInstructionRecordDynamicSqlSupport.timestamp,
+                            SqlBuilder.isGreaterThanOrEqualTo(millisNowMinusOneMinute)));
         });
     }
 
@@ -75,14 +73,11 @@ public class ClientInstructionDAOImpl implements ClientInstructionDAO {
         return Result.tryCatch(() -> {
             final long millisNowMinusOneMinute = DateTime.now(DateTimeZone.UTC).minusMinutes(1).getMillis();
             return this.clientInstructionRecordMapper
-                    .selectByExample()
-                    .where(ClientInstructionRecordDynamicSqlSupport.timestamp,
+                    .select(c -> c.where(ClientInstructionRecordDynamicSqlSupport.timestamp,
                             SqlBuilder.isGreaterThanOrEqualTo(millisNowMinusOneMinute))
                     .and(
                             ClientInstructionRecordDynamicSqlSupport.connectionToken,
-                            SqlBuilder.isEqualTo(connectionToken))
-                    .build()
-                    .execute();
+                            SqlBuilder.isEqualTo(connectionToken)));
         });
     }
 
@@ -92,20 +87,14 @@ public class ClientInstructionDAOImpl implements ClientInstructionDAO {
         return Result.tryCatch(() -> {
 
             final List<ClientInstructionRecord> inactive = this.clientInstructionRecordMapper
-                    .selectByExample()
-                    .where(ClientInstructionRecordDynamicSqlSupport.timestamp,
-                            SqlBuilder.isLessThanOrEqualTo(timestamp))
-                    .build()
-                    .execute();
+                    .select(c -> c.where(ClientInstructionRecordDynamicSqlSupport.timestamp,
+                            SqlBuilder.isLessThanOrEqualTo(timestamp)));
 
             if (inactive != null && !inactive.isEmpty()) {
 
                 this.clientInstructionRecordMapper
-                        .deleteByExample()
-                        .where(ClientInstructionRecordDynamicSqlSupport.timestamp,
-                                SqlBuilder.isLessThanOrEqualTo(timestamp))
-                        .build()
-                        .execute();
+                        .delete(c -> c.where(ClientInstructionRecordDynamicSqlSupport.timestamp,
+                                SqlBuilder.isLessThanOrEqualTo(timestamp)));
 
                 return inactive.stream()
                         .map(r -> new EntityKey(r.getId(), EntityType.CLIENT_INSTRUCTION))
@@ -172,7 +161,10 @@ public class ClientInstructionDAOImpl implements ClientInstructionDAO {
                                 null));
 
                 return this.clientInstructionRecordMapper
-                        .selectByPrimaryKey(clientInstructionRecord.getId());
+                        .selectByPrimaryKey(clientInstructionRecord.getId())
+                        .orElseThrow(() -> new ResourceNotFoundException(
+                                EntityType.CLIENT_INSTRUCTION,
+                                String.valueOf(clientInstructionRecord.getId())));
             }
 
             return clientInstructionRecord;

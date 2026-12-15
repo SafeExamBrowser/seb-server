@@ -32,8 +32,7 @@ import ch.ethz.seb.sebserver.webservice.servicelayer.dao.*;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.update.MyBatis3UpdateModelAdapter;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
+import org.mybatis.dynamic.sql.dsl.UpdateDSL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
@@ -102,8 +101,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
             final Predicate<ConfigurationValue> predicate) {
 
         return Result.tryCatch(() -> this.configurationValueRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ConfigurationValueRecordDynamicSqlSupport.institutionId,
                         SqlBuilder.isEqualToWhenPresent(filterMap.getInstitutionId()))
                 .and(
@@ -111,9 +109,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                         SqlBuilder.isEqualToWhenPresent(filterMap.getConfigValueConfigId()))
                 .and(
                         ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId,
-                        SqlBuilder.isEqualToWhenPresent(filterMap.getConfigValueAttributeId()))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualToWhenPresent(filterMap.getConfigValueAttributeId())))
                 .stream()
                 .map(ConfigurationValueDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -125,16 +121,14 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
     public Result<String> getConfigAttributeValue(final Long configId, final Long attrId) {
         return Result.tryCatch(() -> {
 
-            final List<ConfigurationValueRecord> records = this.configurationValueRecordMapper.selectByExample()
+            final List<ConfigurationValueRecord> records = this.configurationValueRecordMapper.select(c -> c
                     .where(
                             ConfigurationValueRecordDynamicSqlSupport.configurationId,
                             isEqualTo(configId))
 
                     .and(
                             ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId,
-                            SqlBuilder.isEqualTo(attrId))
-                    .build()
-                    .execute();
+                            SqlBuilder.isEqualTo(attrId)));
 
             if (records == null) {
                 throw new NoSuchElementException(
@@ -145,7 +139,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                         attrId);
             }
 
-            final String value = records.get(0).getValue();
+            final String value = records.getFirst().getValue();
             if (value == null) {
                 return StringUtils.EMPTY;
             }
@@ -161,15 +155,12 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
             }
             
             return this.configurationValueRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ConfigurationValueRecordDynamicSqlSupport.configurationId,
                             SqlBuilder.isEqualTo(configId))
                     .and(
                             ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId,
-                            SqlBuilder.isIn(attrIds))
-                    .build()
-                    .execute()
+                            SqlBuilder.isIn(attrIds)))
                     .stream()
                     .map(ConfigurationValueDAOImpl::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -178,6 +169,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
     }
 
     @Override
+    @Transactional
     public void applyIgnoreSEBService(final Long institutionId, final Long configurationId) {
         try {
 
@@ -212,10 +204,8 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                 return Collections.emptyList();
             }
 
-            return this.configurationValueRecordMapper.selectByExample()
-                    .where(ConfigurationValueRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.configurationValueRecordMapper
+                    .select(c -> c.where(ConfigurationValueRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(ConfigurationValueDAOImpl::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -230,11 +220,11 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
             final Long configurationId) {
 
         return Result.tryCatch(() -> this.configurationValueRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .join(ConfigurationAttributeRecordDynamicSqlSupport.configurationAttributeRecord)
                 .on(
                         ConfigurationAttributeRecordDynamicSqlSupport.id,
-                        SqlBuilder.equalTo(ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId))
+                        SqlBuilder.isEqualTo(ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId))
                 .where(
                         ConfigurationValueRecordDynamicSqlSupport.institutionId,
                         SqlBuilder.isEqualToWhenPresent(institutionId))
@@ -243,9 +233,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                         SqlBuilder.isEqualTo(configurationId))
                 .and(
                         ConfigurationAttributeRecordDynamicSqlSupport.parentId,
-                        SqlBuilder.isNull())
-                .build()
-                .execute()
+                        SqlBuilder.isNull()))
                 .stream()
                 .map(ConfigurationValueDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -275,8 +263,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                     this.configurationValueRecordMapper.insert(newRecord);
 
                     List<ConfigurationValueRecord> newResults = configurationValueRecordMapper
-                            .selectByExample()
-                            .where(
+                            .select(c -> c.where(
                                     institutionId,
                                     SqlBuilder.isEqualToWhenPresent(data.institutionId))
                             .and(
@@ -287,16 +274,14 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                                     isEqualTo(data.attributeId))
                             .and(
                                     listIndex,
-                                    isEqualTo(data.listIndex))
-                            .build()
-                            .execute();
+                                    isEqualTo(data.listIndex)));
 
                     if (newResults == null || newResults.size() != 1) {
                         log.warn("Expected one value but found none or more then one: {}", newResults);
                         return newRecord;
                     }
 
-                    return newResults.get(0);
+                    return newResults.getFirst();
                 })
                 .flatMap(ConfigurationValueDAOImpl::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -329,23 +314,22 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                     .where(ConfigurationAttributeRecordDynamicSqlSupport.name, isEqualTo("hashedQuitPassword"))
                     .build()
                     .execute()
-                    .get(0);
+                    .getFirst();
 
-            UpdateDSL<MyBatis3UpdateModelAdapter<Integer>> dsl = UpdateDSL.updateWithMapper(
-                    configurationValueRecordMapper::update, configurationValueRecord);
+            final int execute = configurationValueRecordMapper.update(c -> {
+                UpdateDSL dsl = c;
 
-            if (StringUtils.isNotBlank(pwd)) {
-                dsl = dsl.set(value).equalTo(pwd);
-            } else {
-                dsl = dsl.set(value).equalToNull();
-            }
+                if (StringUtils.isNotBlank(pwd)) {
+                    dsl = dsl.set(value).equalTo(pwd);
+                } else {
+                    dsl = dsl.set(value).equalToNull();
+                }
 
-            final Integer execute = dsl.where(configurationId, isEqualTo(configId))
-                    .and(configurationAttributeId, isEqualTo(hashedQuitPasswordId))
-                    .build()
-                    .execute();
+                return dsl.where(configurationId, isEqualTo(configId))
+                        .and(configurationAttributeId, isEqualTo(hashedQuitPasswordId));
+            });
 
-            if (execute == null || execute != 1) {
+            if (execute != 1) {
                 throw new NoResourceFoundException(EntityType.CONFIGURATION_VALUE, "Failed to force save");
             }
         });
@@ -377,7 +361,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                     final List<Long> attrs = (attributeMapping != null && !attributeMapping.isEmpty())
                             ? new ArrayList<>(attributeMapping.keySet())
                             : Collections.emptyList();
-                    final List<TableValue> values = this.configurationValueRecordMapper.selectByExample()
+                    final List<TableValue> values = this.configurationValueRecordMapper.select(c -> c
                             .where(
                                     ConfigurationValueRecordDynamicSqlSupport.institutionId,
                                     isEqualTo(institutionId))
@@ -386,9 +370,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                                     isEqualTo(configurationId))
                             .and(
                                     ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId,
-                                    SqlBuilder.isInWhenPresent(attrs))
-                            .build()
-                            .execute()
+                                    SqlBuilder.isInWhenPresent(attrs)))
                             .stream()
                             .map(value -> new TableValue(
                                     value.getConfigurationAttributeId(),
@@ -415,23 +397,20 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
         return Result.tryCatch(() -> {
 
             final List<ConfigurationAttributeRecord> attributes = this.configurationAttributeRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ConfigurationAttributeRecordDynamicSqlSupport.parentId,
-                            SqlBuilder.isEqualTo(attributeId))
-                    .build()
-                    .execute()
+                            SqlBuilder.isEqualTo(attributeId)))
                     .stream()
                     .sorted((r1, r2) -> r1.getName().compareToIgnoreCase(r2.getName()))
                     .toList();
 
             final Map<Integer, Map<Long, ConfigurationValue>> indexMapping = new HashMap<>();
             this.configurationValueRecordMapper
-                    .selectByExample()
+                    .select(c -> c
                     .join(ConfigurationAttributeRecordDynamicSqlSupport.configurationAttributeRecord)
                     .on(
                             ConfigurationAttributeRecordDynamicSqlSupport.id,
-                            SqlBuilder.equalTo(ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId))
+                            SqlBuilder.isEqualTo(ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId))
                     .where(
                             ConfigurationValueRecordDynamicSqlSupport.institutionId,
                             isEqualTo(institutionId))
@@ -440,9 +419,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                             isEqualTo(configurationId))
                     .and(
                             ConfigurationAttributeRecordDynamicSqlSupport.parentId,
-                            SqlBuilder.isEqualTo(attributeId))
-                    .build()
-                    .execute()
+                            SqlBuilder.isEqualTo(attributeId)))
                     .forEach(rec -> {
                         final Map<Long, ConfigurationValue> rowValues = indexMapping.computeIfAbsent(
                                 rec.getListIndex(),
@@ -490,19 +467,20 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                     .execute()
                     .stream().findFirst().orElse(null);
 
-            final Long count = configurationValueRecordMapper
-                    .countByExample()
-                    .where(
+            if (childAttributeId == null) {
+                throw new NoResourceFoundException(EntityType.CONFIGURATION_ATTRIBUTE, "parent of " + attributeId);
+            }
+
+            final long count = configurationValueRecordMapper
+                    .count(c -> c.where(
                             ConfigurationValueRecordDynamicSqlSupport.configurationId,
                             isEqualTo(configurationId))
                     .and(
                             ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId,
                             isEqualTo(childAttributeId)
-                    )
-                    .build()
-                    .execute();
-            
-            return count.intValue();
+                    ));
+
+            return (int) count;
 
         } catch (final Exception e) {
             log.warn("Failed to get seb settings attribute table size for table: {}", attributeId, e);
@@ -532,7 +510,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                     final Set<EntityKey> tableValues = new HashSet<>();
                     if (attributeMapping != null && !attributeMapping.isEmpty()) {
                         final List<Long> attrs = new ArrayList<>(attributeMapping.keySet());
-                        tableValues.addAll(this.configurationValueRecordMapper.selectByExample()
+                        tableValues.addAll(this.configurationValueRecordMapper.select(c -> c
                                 .where(
                                         ConfigurationValueRecordDynamicSqlSupport.institutionId,
                                         isEqualTo(institutionId))
@@ -541,9 +519,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                                         isEqualTo(configurationId))
                                 .and(
                                         ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId,
-                                        SqlBuilder.isInWhenPresent(attrs))
-                                .build()
-                                .execute()
+                                        SqlBuilder.isInWhenPresent(attrs)))
                                 .stream()
                                 .map(r -> new EntityKey(r.getId(), EntityType.CONFIGURATION_VALUE))
                                 .collect(Collectors.toSet()));
@@ -558,7 +534,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                     }
 
                     // get the attribute value reset to defaultValue and save
-                    final List<ConfigurationValueRecord> values = this.configurationValueRecordMapper.selectByExample()
+                    final List<ConfigurationValueRecord> values = this.configurationValueRecordMapper.select(c -> c
                             .where(
                                     ConfigurationValueRecordDynamicSqlSupport.institutionId,
                                     isEqualTo(institutionId))
@@ -567,9 +543,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                                     isEqualTo(configurationId))
                             .and(
                                     ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId,
-                                    SqlBuilder.isEqualTo(attributeId))
-                            .build()
-                            .execute();
+                                    SqlBuilder.isEqualTo(attributeId)));
 
                     if (values.isEmpty()) {
                         return tableValues;
@@ -579,10 +553,13 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                         }
 
                         final ConfigurationAttributeRecord attribute = this.configurationAttributeRecordMapper
-                                .selectByPrimaryKey(attributeId);
+                                .selectByPrimaryKey(attributeId)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                        EntityType.CONFIGURATION_ATTRIBUTE,
+                                        String.valueOf(attributeId)));
                         final String defaultValue = attribute.getDefaultValue();
 
-                        final ConfigurationValueRecord oldRec = values.get(0);
+                        final ConfigurationValueRecord oldRec = values.getFirst();
                         final ConfigurationValueRecord newRec = new ConfigurationValueRecord(
                                 oldRec.getId(),
                                 oldRec.getInstitutionId(),
@@ -611,9 +588,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                 .execute();
         // get all attributes and map the names to id's
         final Map<String, ConfigurationAttribute> attributeMap = this.configurationAttributeRecordMapper
-                .selectByExample()
-                .build()
-                .execute()
+                .select(c -> c)
                 .stream()
                 .map(ConfigurationAttributeDAOImpl::toDomainModel)
                 .map(Result::get)
@@ -642,12 +617,10 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
 
         return Result.tryCatch(() -> {
             final List<ConfigurationAttributeRecord> columnAttributes =
-                    this.configurationAttributeRecordMapper.selectByExample()
-                            .where(
+                    this.configurationAttributeRecordMapper
+                            .select(c -> c.where(
                                     ConfigurationAttributeRecordDynamicSqlSupport.parentId,
-                                    isEqualTo(attributeRecord.getId()))
-                            .build()
-                            .execute();
+                                    isEqualTo(attributeRecord.getId())));
 
             return columnAttributes
                     .stream()
@@ -660,29 +633,19 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
     }
 
     private Result<ConfigurationAttributeRecord> attributeRecordById(final Long id) {
-        return Result.tryCatch(() -> {
-            final ConfigurationAttributeRecord record = this.configurationAttributeRecordMapper
-                    .selectByPrimaryKey(id);
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.configurationAttributeRecordMapper
+                .selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         EntityType.CONFIGURATION_ATTRIBUTE,
-                        String.valueOf(id));
-            }
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     private Result<ConfigurationValueRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-            final ConfigurationValueRecord record = this.configurationValueRecordMapper
-                    .selectByPrimaryKey(id);
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.configurationValueRecordMapper
+                .selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         EntityType.CONFIGURATION_VALUE,
-                        String.valueOf(id));
-            }
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     private static Result<ConfigurationValue> toDomainModel(final ConfigurationValueRecord record) {
@@ -697,7 +660,10 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
 
     private Result<ConfigurationValue> checkInstitutionalIntegrity(final ConfigurationValue data) {
         return Result.tryCatch(() -> {
-            final ConfigurationRecord r = this.configurationRecordMapper.selectByPrimaryKey(data.configurationId);
+            final ConfigurationRecord r = this.configurationRecordMapper.selectByPrimaryKey(data.configurationId)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.CONFIGURATION,
+                            String.valueOf(data.configurationId)));
             if (r.getInstitutionId().longValue() != data.institutionId.longValue()) {
                 throw new IllegalArgumentException("Institutional integrity constraint violation");
             }
@@ -712,7 +678,10 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
 
     private void checkFollowUp(final Long configurationId) {
         final ConfigurationRecord config = this.configurationRecordMapper
-                .selectByPrimaryKey(configurationId);
+                .selectByPrimaryKey(configurationId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        EntityType.CONFIGURATION,
+                        String.valueOf(configurationId)));
 
         if (!BooleanUtils.toBoolean(config.getFollowup())) {
             throw new IllegalArgumentException(
@@ -721,7 +690,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
     }
 
     private ConfigurationValue checkCreationIntegrity(final ConfigurationValue data) {
-        final Long exists = this.configurationValueRecordMapper.countByExample()
+        final long exists = this.configurationValueRecordMapper.count(c -> c
                 .where(
                         ConfigurationValueRecordDynamicSqlSupport.configurationId,
                         isEqualTo(data.configurationId))
@@ -730,11 +699,9 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                         isEqualTo(data.attributeId))
                 .and(
                         ConfigurationValueRecordDynamicSqlSupport.listIndex,
-                        isEqualTo(data.listIndex))
-                .build()
-                .execute();
+                        isEqualTo(data.listIndex)));
 
-        if (exists != null && exists > 0) {
+        if (exists > 0) {
             throw new IllegalArgumentException(
                     "The configuration value already exists");
         }
@@ -789,14 +756,15 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                 data.listIndex,
                 data.value);
 
-        Integer execute = UpdateDSL.updateWithMapper(configurationValueRecordMapper::update, configurationValueRecord)
-                .set(listIndex).equalTo(data.listIndex)
-                .set(value).equalTo(data.value)
-                .where(ConfigurationValueRecordDynamicSqlSupport.id, isEqualTo(id))
-                .build()
-                .execute();
+        Integer execute = configurationValueRecordMapper.update(c -> c
+                .set(listIndex).equalToOrNull(data.listIndex)
+                .set(value).equalToOrNull(data.value)
+                .where(ConfigurationValueRecordDynamicSqlSupport.id, isEqualTo(id)));
         //this.configurationValueRecordMapper.updateByPrimaryKey(newRecord);
-        return this.configurationValueRecordMapper.selectByPrimaryKey(id);
+        return this.configurationValueRecordMapper.selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        EntityType.CONFIGURATION_VALUE,
+                        String.valueOf(id)));
     }
 
     private ConfigurationValue handleMissingValue(
@@ -810,7 +778,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
         }
 
         // first try to find value if one already exists, return that
-        Optional<ConfigurationValueRecord> first = this.configurationValueRecordMapper.selectByExample()
+        Optional<ConfigurationValueRecord> first = this.configurationValueRecordMapper.select(c -> c
                 .where(
                         ConfigurationValueRecordDynamicSqlSupport.configurationId,
                         isEqualTo(configurationId))
@@ -819,9 +787,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                         isEqualTo(attr.getId()))
                 .and(
                         listIndex,
-                        isEqualTo(index))
-                .build()
-                .execute()
+                        isEqualTo(index)))
                 .stream()
                 .findFirst();
 

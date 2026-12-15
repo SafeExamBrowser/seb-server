@@ -13,7 +13,6 @@ import java.util.Collection;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ExamRecordDynamicSqlSupport;
 import org.apache.ibatis.annotations.*;
 import org.apache.ibatis.type.JdbcType;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
 import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
@@ -27,25 +26,15 @@ public interface ExamUUIDMapper {
 
     @SelectProvider(type = SqlProviderAdapter.class, method = "select")
     @ResultType(ExamUUID.class)
-    @ConstructorArgs({
-            @Arg(column = "uuid", javaType = String.class, jdbcType = JdbcType.VARCHAR, id = true)
-    })
+    @ConstructorArgs({@Arg(column = "uuid", javaType = String.class, jdbcType = JdbcType.VARCHAR, id = true)})
     Collection<ExamUUID> selectMany(SelectStatementProvider select);
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<Collection<ExamUUID>>> selectByExample() {
-        return SelectDSL.selectWithMapper(
-                        this::selectMany,
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectMany),
                         ExamRecordDynamicSqlSupport.externalId.as("uuid"))
 
                 .from(ExamRecordDynamicSqlSupport.examRecord);
     }
 
-    final class ExamUUID {
-
-        public final String uuid;
-
-        public ExamUUID(final String uuid) {
-            this.uuid = uuid;
-        }
-    }
+    record ExamUUID(String uuid) {}
 }

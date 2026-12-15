@@ -25,11 +25,10 @@ import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
+import org.mybatis.dynamic.sql.dsl.SelectDSL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -110,16 +109,14 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
         return Result.tryCatch(() -> {
 
             final List<SebClientConfigRecord> records = (active != null)
-                    ? this.sebClientConfigRecordMapper.selectByExample()
+                    ? this.sebClientConfigRecordMapper.select(c -> c
                             .where(
                                     SebClientConfigRecordDynamicSqlSupport.institutionId,
                                     isEqualToWhenPresent(institutionId))
                             .and(
                                     SebClientConfigRecordDynamicSqlSupport.active,
-                                    isEqualToWhenPresent(BooleanUtils.toIntegerObject(active)))
-                            .build()
-                            .execute()
-                    : this.sebClientConfigRecordMapper.selectByExample().build().execute();
+                                    isEqualToWhenPresent(BooleanUtils.toIntegerObject(active))))
+                    : this.sebClientConfigRecordMapper.select(c -> c);
 
             return records.stream()
                     .map(this::toDomainModel)
@@ -134,11 +131,10 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
             final FilterMap filterMap,
             final Predicate<SEBClientConfig> predicate) {
 
-        return Result.tryCatch(() -> {
+        return Result.tryCatch(() -> this.sebClientConfigRecordMapper.select(c -> {
 
-            QueryExpressionDSL<MyBatis3SelectModelAdapter<List<SebClientConfigRecord>>>.QueryExpressionWhereBuilder query =
-                    this.sebClientConfigRecordMapper
-                            .selectByExample()
+            SelectDSL.QueryExpressionWhereBuilder query =
+                    c
                             .where(
                                     SebClientConfigRecordDynamicSqlSupport.institutionId,
                                     isEqualToWhenPresent(filterMap.getInstitutionId()))
@@ -158,14 +154,13 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
                         or(SebClientConfigRecordDynamicSqlSupport.active, isNotEqualTo(0)));
             }
 
-            return query.build()
-                    .execute()
-                    .stream()
-                    .map(this::toDomainModel)
-                    .flatMap(DAOLoggingSupport::logAndSkipOnError)
-                    .filter(predicate)
-                    .collect(Collectors.toList());
-        });
+            return query;
+        })
+                .stream()
+                .map(this::toDomainModel)
+                .flatMap(DAOLoggingSupport::logAndSkipOnError)
+                .filter(predicate)
+                .collect(Collectors.toList()));
     }
 
     @Override
@@ -173,12 +168,9 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
     public Result<SEBClientConfig> byClientName(final String clientName) {
         return Result.tryCatch(() -> {
             List<SebClientConfigRecord> execute = this.sebClientConfigRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             SebClientConfigRecordDynamicSqlSupport.clientName,
-                            isEqualTo(clientName))
-                    .build()
-                    .execute();
+                            isEqualTo(clientName)));
 
 
             return execute.stream()
@@ -195,15 +187,12 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
         return Result.tryCatch(() -> {
 
             final SebClientConfigRecord record = this.sebClientConfigRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             SebClientConfigRecordDynamicSqlSupport.clientName,
                             isEqualTo(clientName))
                     .and(
                             SebClientConfigRecordDynamicSqlSupport.active,
-                            isNotEqualTo(0))
-                    .build()
-                    .execute()
+                            isNotEqualTo(0)))
                     .stream()
                     .collect(Utils.toSingleton());
 
@@ -261,11 +250,9 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
             return false;
         }
 
-        return this.sebClientConfigRecordMapper.countByExample()
+        return this.sebClientConfigRecordMapper.count(c -> c
                 .where(SebClientConfigRecordDynamicSqlSupport.id, isEqualTo(Long.valueOf(modelId)))
-                .and(SebClientConfigRecordDynamicSqlSupport.active, isEqualTo(BooleanUtils.toInteger(true)))
-                .build()
-                .execute() > 0;
+                .and(SebClientConfigRecordDynamicSqlSupport.active, isEqualTo(BooleanUtils.toInteger(true)))) > 0;
     }
 
     @Override
@@ -287,10 +274,8 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
                     Utils.getMillisecondsNow(),
                     this.daoUserServcie.getCurrentUserUUID());
 
-            this.sebClientConfigRecordMapper.updateByExampleSelective(record)
-                    .where(SebClientConfigRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.sebClientConfigRecordMapper.update(c -> SebClientConfigRecordMapper.updateSelectiveColumns(record, c)
+                    .where(SebClientConfigRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.SEB_CLIENT_CONFIGURATION))
@@ -338,7 +323,10 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
             checkUniqueName(sebClientConfig);
 
             final SebClientConfigRecord record =
-                    this.sebClientConfigRecordMapper.selectByPrimaryKey(sebClientConfig.id);
+                    this.sebClientConfigRecordMapper.selectByPrimaryKey(sebClientConfig.id)
+                            .orElseThrow(() -> new ResourceNotFoundException(
+                                    EntityType.SEB_CLIENT_CONFIGURATION,
+                                    String.valueOf(sebClientConfig.id)));
 
             final SebClientConfigRecord newRecord = new SebClientConfigRecord(
                     sebClientConfig.id,
@@ -357,7 +345,10 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
             saveAdditionalAttributes(sebClientConfig, newRecord.getId());
 
             return this.sebClientConfigRecordMapper
-                    .selectByPrimaryKey(sebClientConfig.id);
+                    .selectByPrimaryKey(sebClientConfig.id)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.SEB_CLIENT_CONFIGURATION,
+                            String.valueOf(sebClientConfig.id)));
         })
                 .flatMap(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -376,10 +367,8 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
             // clear caches and revoke tokens first
             ids.forEach(this::disposeSEBClientConfig);
 
-            this.sebClientConfigRecordMapper.deleteByExample()
-                    .where(SebClientConfigRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.sebClientConfigRecordMapper.delete(c -> c
+                    .where(SebClientConfigRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.SEB_CLIENT_CONFIGURATION))
@@ -396,10 +385,8 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
                 return Collections.emptyList();
             }
 
-            return this.sebClientConfigRecordMapper.selectByExample()
-                    .where(SebClientConfigRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.sebClientConfigRecordMapper.select(c -> c
+                    .where(SebClientConfigRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -442,9 +429,7 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
     @Transactional
     public void repairClientCredentialsWithInvalidChars() {
         this.sebClientConfigRecordMapper
-                .selectByExample()
-                .build()
-                .execute()
+                .select(c -> c)
                 .forEach(this::repairClientCredentials);
     }
 
@@ -485,11 +470,9 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
     }
 
     private Result<Collection<EntityDependency>> allIdsOfInstitution(final EntityKey institutionKey) {
-        return Result.tryCatch(() -> this.sebClientConfigRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.sebClientConfigRecordMapper.select(c -> c
                 .where(SebClientConfigRecordDynamicSqlSupport.institutionId,
-                        isEqualTo(Long.valueOf(institutionKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.valueOf(institutionKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         institutionKey,
@@ -504,17 +487,11 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
     }
 
     private Result<SebClientConfigRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-            final SebClientConfigRecord record = this.sebClientConfigRecordMapper
-                    .selectByPrimaryKey(id);
-
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.sebClientConfigRecordMapper
+                .selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         EntityType.SEB_CLIENT_CONFIGURATION,
-                        String.valueOf(id));
-            }
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     private Result<SEBClientConfig> toDomainModel(final SebClientConfigRecord record) {
@@ -625,15 +602,12 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
     // if true an APIMessageException with a field validation error is thrown
     private void checkUniqueName(final SEBClientConfig sebClientConfig) {
 
-        final Long otherWithSameName = this.sebClientConfigRecordMapper
-                .countByExample()
-                .where(SebClientConfigRecordDynamicSqlSupport.name, isEqualTo(sebClientConfig.name))
-                .and(SebClientConfigRecordDynamicSqlSupport.institutionId, isEqualTo(sebClientConfig.institutionId))
-                .and(SebClientConfigRecordDynamicSqlSupport.id, isNotEqualToWhenPresent(sebClientConfig.id))
-                .build()
-                .execute();
+        final long otherWithSameName = this.sebClientConfigRecordMapper
+                .count(c -> c.where(SebClientConfigRecordDynamicSqlSupport.name, isEqualTo(sebClientConfig.name))
+                        .and(SebClientConfigRecordDynamicSqlSupport.institutionId, isEqualTo(sebClientConfig.institutionId))
+                        .and(SebClientConfigRecordDynamicSqlSupport.id, isNotEqualToWhenPresent(sebClientConfig.id)));
 
-        if (otherWithSameName != null && otherWithSameName > 0) {
+        if (otherWithSameName > 0) {
             throw new APIMessageException(APIMessage.fieldValidationError(
                     Domain.SEB_CLIENT_CONFIGURATION.ATTR_NAME,
                     "clientconfig:name:name.notunique"));
@@ -802,7 +776,7 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
         }
 
         final Set<Long> selectedExams = sebClientConfig.getSelectedExams();
-        if (selectedExams != null && !selectedExams.isEmpty()) {
+        if (!selectedExams.isEmpty()) {
             final String ids = StringUtils.join(selectedExams, Constants.LIST_SEPARATOR);
             this.additionalAttributesDAO.saveAdditionalAttribute(
                     EntityType.SEB_CLIENT_CONFIGURATION,
@@ -817,22 +791,22 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
         }
     }
 
-    private Long disposeSEBClientConfig(final Long pk) {
+    private void disposeSEBClientConfig(final Long pk) {
 
         try {
             final SebClientConfigRecord rec = recordById(pk)
                     .getOrThrow();
 
             // clear cache
-            this.cacheManager
-                    .getCache(ConnectionConfigurationService.EXAM_CLIENT_DETAILS_CACHE)
-                    .evictIfPresent(rec.getClientName());
+            final Cache cache = this.cacheManager.getCache(ConnectionConfigurationService.EXAM_CLIENT_DETAILS_CACHE);
+            if (cache != null) {
+                cache.evictIfPresent(rec.getClientName());
+            }
 
         } catch (final Exception e) {
             log.error("Failed to revoke SEB client connection. Connection Configuration: {}", pk, e);
         }
 
-        return pk;
     }
 
     // NOTE: this a in code fix needed at Spring Boot update to 3.x. This fixes ISSUE SEBSERV-858
@@ -853,14 +827,10 @@ public class SEBClientConfigDAOImpl implements SEBClientConfigDAO {
                 ClientCredentials newCredentials = this.clientCredentialService
                         .generatedClientCredentials().getOrThrow();
 
-                UpdateDSL.updateWithMapper(
-                                this.sebClientConfigRecordMapper::update,
-                                SebClientConfigRecordDynamicSqlSupport.sebClientConfigRecord)
-                        .set(SebClientConfigRecordDynamicSqlSupport.clientName).equalTo(newCredentials.clientIdAsString())
-                        .set(SebClientConfigRecordDynamicSqlSupport.clientSecret).equalTo(newCredentials.secretAsString())
-                        .where(SebClientConfigRecordDynamicSqlSupport.id, isEqualTo(sebClientConfigRecord.getId()))
-                        .build()
-                        .execute();
+                this.sebClientConfigRecordMapper.update(c -> c
+                        .set(SebClientConfigRecordDynamicSqlSupport.clientName).equalToOrNull(newCredentials.clientIdAsString())
+                        .set(SebClientConfigRecordDynamicSqlSupport.clientSecret).equalToOrNull(newCredentials.secretAsString())
+                        .where(SebClientConfigRecordDynamicSqlSupport.id, isEqualTo(sebClientConfigRecord.getId())));
 
                 SebClientConfigRecord newRec = recordById(sebClientConfigRecord.getId()).getOrThrow();
 

@@ -22,8 +22,6 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
@@ -55,6 +53,7 @@ import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.UserRecord;
 import ch.ethz.seb.sebserver.webservice.servicelayer.authorization.UserService;
 import ch.ethz.seb.sebserver.webservice.servicelayer.authorization.impl.SEBServerUser;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.FilterMap;
+import ch.ethz.seb.sebserver.webservice.servicelayer.dao.ResourceNotFoundException;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.TransactionHandler;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.UserActivityLogDAO;
 
@@ -369,7 +368,8 @@ public class UserActivityLogDAOImpl implements UserActivityLogDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<UserActivityLog> byPK(final Long id) {
-        return Result.tryCatch(() -> this.userLogRecordMapper.selectByPrimaryKey(id))
+        return Result.tryCatch(() -> this.userLogRecordMapper.selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(EntityType.USER_ACTIVITY_LOG, String.valueOf(id))))
                 .flatMap(this::toDomainModel);
     }
 
@@ -383,10 +383,8 @@ public class UserActivityLogDAOImpl implements UserActivityLogDAO {
                 return Collections.emptyList();
             }
 
-            this.userLogRecordMapper.deleteByExample()
-                    .where(UserActivityLogRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.userLogRecordMapper.delete(c -> c
+                    .where(UserActivityLogRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.USER_ACTIVITY_LOG))
@@ -399,12 +397,10 @@ public class UserActivityLogDAOImpl implements UserActivityLogDAO {
     public Result<Collection<UserActivityLog>> getAllForUser(final String userUuid) {
         return Result.tryCatch(() -> this.toDomainModel(
                 this.userService.getCurrentUser().institutionId(),
-                this.userLogRecordMapper.selectByExample()
+                this.userLogRecordMapper.select(c -> c
                         .where(
                                 UserActivityLogRecordDynamicSqlSupport.userUuid,
-                                SqlBuilder.isEqualTo(userUuid))
-                        .build()
-                        .execute()));
+                                SqlBuilder.isEqualTo(userUuid)))));
     }
 
     @Override
@@ -442,32 +438,27 @@ public class UserActivityLogDAOImpl implements UserActivityLogDAO {
                     ? Arrays.asList(StringUtils.split(entityTypes, Constants.LIST_SEPARATOR))
                     : Collections.emptyList();
 
-            final QueryExpressionDSL<MyBatis3SelectModelAdapter<List<UserActivityLogRecord>>>.QueryExpressionWhereBuilder whereClause =
-                    joinInstitution
-                            ? this.userLogRecordMapper
-                                    .selectByExample()
+            final List<UserActivityLogRecord> records = this.userLogRecordMapper.select(c -> (joinInstitution
+                            ? c
                                     .leftJoin(UserRecordDynamicSqlSupport.userRecord)
                                     .on(
                                             UserRecordDynamicSqlSupport.uuid,
-                                            SqlBuilder.equalTo(UserActivityLogRecordDynamicSqlSupport.userUuid))
+                                            SqlBuilder.isEqualTo(UserActivityLogRecordDynamicSqlSupport.userUuid))
                                     .join(InstitutionRecordDynamicSqlSupport.institutionRecord)
                                     .on(InstitutionRecordDynamicSqlSupport.id,
-                                            SqlBuilder.equalTo(UserRecordDynamicSqlSupport.institutionId))
+                                            SqlBuilder.isEqualTo(UserRecordDynamicSqlSupport.institutionId))
                                     .where(
                                             UserRecordDynamicSqlSupport.institutionId,
                                             SqlBuilder.isEqualToWhenPresent(institutionId))
 
-                            : this.userLogRecordMapper
-                                    .selectByExample()
+                            : c
                                     .leftJoin(UserRecordDynamicSqlSupport.userRecord)
                                     .on(
                                             UserRecordDynamicSqlSupport.uuid,
-                                            SqlBuilder.equalTo(UserActivityLogRecordDynamicSqlSupport.userUuid))
+                                            SqlBuilder.isEqualTo(UserActivityLogRecordDynamicSqlSupport.userUuid))
                                     .where(
                                             UserRecordDynamicSqlSupport.institutionId,
-                                            SqlBuilder.isEqualToWhenPresent(institutionId));
-
-            final List<UserActivityLogRecord> records = whereClause
+                                            SqlBuilder.isEqualToWhenPresent(institutionId)))
                     .and(
                             UserRecordDynamicSqlSupport.username,
                             SqlBuilder.isLikeWhenPresent(userName))
@@ -482,9 +473,7 @@ public class UserActivityLogDAOImpl implements UserActivityLogDAO {
                             SqlBuilder.isInCaseInsensitiveWhenPresent(_activityTypes))
                     .and(
                             UserActivityLogRecordDynamicSqlSupport.entityType,
-                            SqlBuilder.isInCaseInsensitiveWhenPresent(_entityTypes))
-                    .build()
-                    .execute();
+                            SqlBuilder.isInCaseInsensitiveWhenPresent(_entityTypes)));
 
             return this.toDomainModel(institutionId, records)
                     .stream()
@@ -504,10 +493,8 @@ public class UserActivityLogDAOImpl implements UserActivityLogDAO {
 
             return this.toDomainModel(
                     this.userService.getCurrentUser().institutionId(),
-                    this.userLogRecordMapper.selectByExample()
-                            .where(UserActivityLogRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                            .build()
-                            .execute());
+                    this.userLogRecordMapper.select(c -> c
+                            .where(UserActivityLogRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))));
         });
     }
 
@@ -518,6 +505,7 @@ public class UserActivityLogDAOImpl implements UserActivityLogDAO {
     }
 
     @Override
+    @Transactional
     public Result<UserActivityLog> createNew(final UserActivityLog data) {
         return log(
                 data.activityType,
@@ -531,12 +519,10 @@ public class UserActivityLogDAOImpl implements UserActivityLogDAO {
     @Transactional
     public Result<Integer> overwriteUserReferences(final String userUuid, final boolean deactivate) {
         return Result.tryCatch(() -> {
-            final List<UserActivityLogRecord> records = this.userLogRecordMapper.selectByExample()
+            final List<UserActivityLogRecord> records = this.userLogRecordMapper.select(c -> c
                     .where(
                             UserActivityLogRecordDynamicSqlSupport.userUuid,
-                            SqlBuilder.isEqualTo(userUuid))
-                    .build()
-                    .execute();
+                            SqlBuilder.isEqualTo(userUuid)));
 
             if (CollectionUtils.isEmpty(records)) {
                 return 0;
@@ -551,12 +537,10 @@ public class UserActivityLogDAOImpl implements UserActivityLogDAO {
     @Override
     @Transactional
     public Result<Integer> deleteUserEntities(final String userUuid) {
-        return Result.tryCatch(() -> this.userLogRecordMapper.deleteByExample()
+        return Result.tryCatch(() -> this.userLogRecordMapper.delete(c -> c
                 .where(
                         UserActivityLogRecordDynamicSqlSupport.userUuid,
-                        SqlBuilder.isEqualToWhenPresent(userUuid))
-                .build()
-                .execute());
+                        SqlBuilder.isEqualToWhenPresent(userUuid))));
     }
 
     private void overwriteUser(final UserActivityLogRecord record) {
@@ -582,15 +566,12 @@ public class UserActivityLogDAOImpl implements UserActivityLogDAO {
                 .collect(Collectors.toSet());
 
         final Map<String, String> userMapping = this.userRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         UserRecordDynamicSqlSupport.institutionId,
                         SqlBuilder.isEqualToWhenPresent(institutionId))
                 .and(
                         UserRecordDynamicSqlSupport.uuid,
-                        SqlBuilder.isIn(new ArrayList<>(user_uuids)))
-                .build()
-                .execute()
+                        SqlBuilder.isIn(new ArrayList<>(user_uuids))))
                 .stream()
                 .collect(Collectors.toMap(UserRecord::getUuid, UserRecord::getUsername));
 
@@ -611,18 +592,16 @@ public class UserActivityLogDAOImpl implements UserActivityLogDAO {
     private Result<UserActivityLog> toDomainModel(final UserActivityLogRecord record) {
         return Result.tryCatch(() -> {
 
-            final List<UserRecord> user = this.userRecordMapper.selectByExample()
+            final List<UserRecord> user = this.userRecordMapper.select(c -> c
                     .where(
                             UserRecordDynamicSqlSupport.uuid,
-                            SqlBuilder.isEqualTo(record.getUserUuid()))
-                    .build()
-                    .execute();
+                            SqlBuilder.isEqualTo(record.getUserUuid())));
 
             String username = record.getUserUuid();
             if (CollectionUtils.isEmpty(user) || user.size() > 1) {
                 log.error("To many user found for user uuid: {}", record.getUserUuid());
             } else {
-                username = user.get(0).getUsername();
+                username = user.getFirst().getUsername();
             }
 
             return new UserActivityLog(

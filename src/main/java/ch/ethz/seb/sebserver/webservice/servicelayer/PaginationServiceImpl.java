@@ -11,6 +11,7 @@ package ch.ethz.seb.sebserver.webservice.servicelayer;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 import ch.ethz.seb.sebserver.gbl.model.session.ClientConnection;
@@ -63,7 +64,7 @@ public class PaginationServiceImpl implements PaginationService {
             return false;
         }
 
-        final Map<String, String> tableMap = this.sortColumnMapping.get(table.tableNameAtRuntime());
+        final Map<String, String> tableMap = this.sortColumnMapping.get(table.tableName());
         if (tableMap == null) {
             return false;
         }
@@ -193,15 +194,10 @@ public class PaginationServiceImpl implements PaginationService {
             final PageSortOrder sortOrder = PageSortOrder.getSortOrder(sort);
             final String sortColumnName = verifySortColumnName(sort, sortMappingName);
             if (StringUtils.isNotBlank(sortColumnName)) {
-                switch (sortOrder) {
-                    case DESCENDING: {
-                        PageHelper.orderBy(sortColumnName + " DESC, id DESC");
-                        break;
-                    }
-                    default: {
-                        PageHelper.orderBy(sortColumnName + ", id");
-                        break;
-                    }
+                if (Objects.requireNonNull(sortOrder) == PageSortOrder.DESCENDING) {
+                    PageHelper.orderBy(sortColumnName + " DESC, id DESC");
+                } else {
+                    PageHelper.orderBy(sortColumnName + ", id");
                 }
             }
         }
@@ -230,10 +226,10 @@ public class PaginationServiceImpl implements PaginationService {
                 Domain.INSTITUTION.ATTR_ACTIVE,
                 InstitutionRecordDynamicSqlSupport.active.name());
         this.sortColumnMapping.put(
-                InstitutionRecordDynamicSqlSupport.institutionRecord.tableNameAtRuntime(),
+                InstitutionRecordDynamicSqlSupport.institutionRecord.tableName(),
                 institutionTableMap);
         this.defaultSortColumn.put(
-                InstitutionRecordDynamicSqlSupport.institutionRecord.tableNameAtRuntime(),
+                InstitutionRecordDynamicSqlSupport.institutionRecord.tableName(),
                 Domain.INSTITUTION.ATTR_ID);
 
         // User Table
@@ -245,8 +241,8 @@ public class PaginationServiceImpl implements PaginationService {
         userTableMap.put(Domain.USER.ATTR_EMAIL, UserRecordDynamicSqlSupport.email.name());
         userTableMap.put(Domain.USER.ATTR_LANGUAGE, UserRecordDynamicSqlSupport.language.name());
         userTableMap.put(Domain.USER.ATTR_ACTIVE, UserRecordDynamicSqlSupport.active.name());
-        this.sortColumnMapping.put(UserRecordDynamicSqlSupport.userRecord.tableNameAtRuntime(), userTableMap);
-        this.defaultSortColumn.put(UserRecordDynamicSqlSupport.userRecord.tableNameAtRuntime(), Domain.USER.ATTR_ID);
+        this.sortColumnMapping.put(UserRecordDynamicSqlSupport.userRecord.tableName(), userTableMap);
+        this.defaultSortColumn.put(UserRecordDynamicSqlSupport.userRecord.tableName(), Domain.USER.ATTR_ID);
 
         // LMS Setup Table
         final Map<String, String> lmsSetupTableMap = new HashMap<>();
@@ -254,9 +250,9 @@ public class PaginationServiceImpl implements PaginationService {
         lmsSetupTableMap.put(Domain.LMS_SETUP.ATTR_NAME, LmsSetupRecordDynamicSqlSupport.name.name());
         lmsSetupTableMap.put(Domain.LMS_SETUP.ATTR_LMS_TYPE, LmsSetupRecordDynamicSqlSupport.lmsType.name());
         lmsSetupTableMap.put(Domain.LMS_SETUP.ATTR_ACTIVE, LmsSetupRecordDynamicSqlSupport.active.name());
-        this.sortColumnMapping.put(LmsSetupRecordDynamicSqlSupport.lmsSetupRecord.tableNameAtRuntime(),
+        this.sortColumnMapping.put(LmsSetupRecordDynamicSqlSupport.lmsSetupRecord.tableName(),
                 lmsSetupTableMap);
-        this.defaultSortColumn.put(LmsSetupRecordDynamicSqlSupport.lmsSetupRecord.tableNameAtRuntime(),
+        this.defaultSortColumn.put(LmsSetupRecordDynamicSqlSupport.lmsSetupRecord.tableName(),
                 Domain.LMS_SETUP.ATTR_ID);
 
         // Exam Template Table
@@ -266,10 +262,10 @@ public class PaginationServiceImpl implements PaginationService {
         examTemplateTableMap.put(Domain.EXAM_TEMPLATE.ATTR_EXAM_TYPE,
                 ExamTemplateRecordDynamicSqlSupport.examType.name());
 
-        this.sortColumnMapping.put(ExamTemplateRecordDynamicSqlSupport.examTemplateRecord.tableNameAtRuntime(),
+        this.sortColumnMapping.put(ExamTemplateRecordDynamicSqlSupport.examTemplateRecord.tableName(),
                 examTemplateTableMap);
         this.defaultSortColumn.put(
-                ExamTemplateRecordDynamicSqlSupport.examTemplateRecord.tableNameAtRuntime(),
+                ExamTemplateRecordDynamicSqlSupport.examTemplateRecord.tableName(),
                 Domain.EXAM_TEMPLATE.ATTR_ID);
 
         // Exam Table
@@ -282,8 +278,8 @@ public class PaginationServiceImpl implements PaginationService {
         examTableMap.put(Domain.EXAM.ATTR_STATUS, ExamRecordDynamicSqlSupport.status.name());
         examTableMap.put(Domain.EXAM.ATTR_TYPE, ExamRecordDynamicSqlSupport.type.name());
 
-        this.sortColumnMapping.put(ExamRecordDynamicSqlSupport.examRecord.tableNameAtRuntime(), examTableMap);
-        this.defaultSortColumn.put(ExamRecordDynamicSqlSupport.examRecord.tableNameAtRuntime(), Domain.EXAM.ATTR_ID);
+        this.sortColumnMapping.put(ExamRecordDynamicSqlSupport.examRecord.tableName(), examTableMap);
+        this.defaultSortColumn.put(ExamRecordDynamicSqlSupport.examRecord.tableName(), Domain.EXAM.ATTR_ID);
 
         // SEB Client Configuration Table
         final Map<String, String> sebClientConfigTableMap = new HashMap<>();
@@ -301,10 +297,10 @@ public class PaginationServiceImpl implements PaginationService {
                 Domain.SEB_CLIENT_CONFIGURATION.ATTR_ACTIVE,
                 SebClientConfigRecordDynamicSqlSupport.active.name());
         this.sortColumnMapping.put(
-                SebClientConfigRecordDynamicSqlSupport.sebClientConfigRecord.tableNameAtRuntime(),
+                SebClientConfigRecordDynamicSqlSupport.sebClientConfigRecord.tableName(),
                 sebClientConfigTableMap);
         this.defaultSortColumn.put(
-                SebClientConfigRecordDynamicSqlSupport.sebClientConfigRecord.tableNameAtRuntime(),
+                SebClientConfigRecordDynamicSqlSupport.sebClientConfigRecord.tableName(),
                 Domain.SEB_CLIENT_CONFIGURATION.ATTR_ID);
 
         // ConfigurationNode
@@ -326,10 +322,10 @@ public class PaginationServiceImpl implements PaginationService {
                 ConfigurationNodeRecordDynamicSqlSupport.templateId.name());
 
         this.sortColumnMapping.put(
-                ConfigurationNodeRecordDynamicSqlSupport.configurationNodeRecord.tableNameAtRuntime(),
+                ConfigurationNodeRecordDynamicSqlSupport.configurationNodeRecord.tableName(),
                 configurationNodeTableMap);
         this.defaultSortColumn.put(
-                ConfigurationNodeRecordDynamicSqlSupport.configurationNodeRecord.tableNameAtRuntime(),
+                ConfigurationNodeRecordDynamicSqlSupport.configurationNodeRecord.tableName(),
                 Domain.CONFIGURATION_NODE.ATTR_ID);
 
         // ClientEvent table
@@ -356,10 +352,10 @@ public class PaginationServiceImpl implements PaginationService {
                 Domain.CLIENT_EVENT.ATTR_NUMERIC_VALUE,
                 ClientEventRecordDynamicSqlSupport.numericValue.name());
         this.sortColumnMapping.put(
-                ClientEventRecordDynamicSqlSupport.clientEventRecord.tableNameAtRuntime(),
+                ClientEventRecordDynamicSqlSupport.clientEventRecord.tableName(),
                 clientEventTableMap);
         this.defaultSortColumn.put(
-                ClientEventRecordDynamicSqlSupport.clientEventRecord.tableNameAtRuntime(),
+                ClientEventRecordDynamicSqlSupport.clientEventRecord.tableName(),
                 Domain.CLIENT_EVENT.ATTR_ID);
 
         // User Activity Log Table
@@ -383,10 +379,10 @@ public class PaginationServiceImpl implements PaginationService {
                 Domain.USER_ACTIVITY_LOG.ATTR_TIMESTAMP,
                 UserActivityLogRecordDynamicSqlSupport.timestamp.name());
         this.sortColumnMapping.put(
-                UserActivityLogRecordDynamicSqlSupport.userActivityLogRecord.tableNameAtRuntime(),
+                UserActivityLogRecordDynamicSqlSupport.userActivityLogRecord.tableName(),
                 userActivityLogTableMap);
         this.defaultSortColumn.put(
-                UserActivityLogRecordDynamicSqlSupport.userActivityLogRecord.tableNameAtRuntime(),
+                UserActivityLogRecordDynamicSqlSupport.userActivityLogRecord.tableName(),
                 Domain.USER_ACTIVITY_LOG.ATTR_ID);
 
         // Client Connection Table
@@ -403,10 +399,10 @@ public class PaginationServiceImpl implements PaginationService {
                 ClientConnectionRecordDynamicSqlSupport.clientVersion.name());
 
         this.sortColumnMapping.put(
-                ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord.tableNameAtRuntime(),
+                ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord.tableName(),
                 ccTableMap);
         this.defaultSortColumn.put(
-                ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord.tableNameAtRuntime(),
+                ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord.tableName(),
                 ClientConnection.FILTER_ATTR_SESSION_ID);
 
         // Scheduled Deletion Mapping
@@ -423,10 +419,10 @@ public class PaginationServiceImpl implements PaginationService {
                 ScheduledDeleteRecordDynamicSqlSupport.state.name());
 
         this.sortColumnMapping.put(
-                ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord.tableNameAtRuntime(),
+                ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord.tableName(),
                 sdTableMap);
         this.defaultSortColumn.put(
-                ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord.tableNameAtRuntime(),
+                ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord.tableName(),
                 Domain.SCHEDULED_DELETE.ATTR_SCHEDULE_TIME);
     }
 

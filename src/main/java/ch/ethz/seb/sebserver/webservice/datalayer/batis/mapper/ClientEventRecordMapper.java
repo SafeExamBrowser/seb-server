@@ -1,199 +1,188 @@
 package ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper;
 
 import static ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ClientEventRecordDynamicSqlSupport.*;
-import static org.mybatis.dynamic.sql.SqlBuilder.*;
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
 
+import ch.ethz.seb.sebserver.webservice.datalayer.batis.MyBatis3SelectModelAdapter;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.ClientEventRecord;
-import java.math.BigDecimal;
-import java.util.List;
 import jakarta.annotation.Generated;
+import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import org.apache.ibatis.annotations.Arg;
 import org.apache.ibatis.annotations.ConstructorArgs;
-import org.apache.ibatis.annotations.DeleteProvider;
-import org.apache.ibatis.annotations.InsertProvider;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.ResultMap;
+import org.apache.ibatis.annotations.Results;
 import org.apache.ibatis.annotations.SelectProvider;
-import org.apache.ibatis.annotations.UpdateProvider;
 import org.apache.ibatis.type.JdbcType;
-import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.delete.DeleteDSL;
-import org.mybatis.dynamic.sql.delete.MyBatis3DeleteModelAdapter;
-import org.mybatis.dynamic.sql.delete.render.DeleteStatementProvider;
-import org.mybatis.dynamic.sql.insert.render.InsertStatementProvider;
-import org.mybatis.dynamic.sql.render.RenderingStrategy;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
+import org.mybatis.dynamic.sql.BasicColumn;
+import org.mybatis.dynamic.sql.dsl.CountDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.DeleteDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.SelectDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.UpdateDSL;
+import org.mybatis.dynamic.sql.dsl.UpdateDSLCompleter;
 import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
-import org.mybatis.dynamic.sql.update.MyBatis3UpdateModelAdapter;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
-import org.mybatis.dynamic.sql.update.render.UpdateStatementProvider;
 import org.mybatis.dynamic.sql.util.SqlProviderAdapter;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonCountMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonDeleteMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonInsertMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonUpdateMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.MyBatis3Utils;
 
 @Mapper
-public interface ClientEventRecordMapper {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
+public interface ClientEventRecordMapper extends CommonCountMapper, CommonDeleteMapper, CommonInsertMapper<ClientEventRecord>, CommonUpdateMapper {
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
+    BasicColumn[] selectList = BasicColumn.columnList(id, clientConnectionId, type, clientTime, serverTime, numericValue, text);
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
     @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    long count(SelectStatementProvider selectStatement);
-
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    @DeleteProvider(type=SqlProviderAdapter.class, method="delete")
-    int delete(DeleteStatementProvider deleteStatement);
-
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    @InsertProvider(type=SqlProviderAdapter.class, method="insert")
-    int insert(InsertStatementProvider<ClientEventRecord> insertStatement);
-
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    @ConstructorArgs({
-        @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true),
-        @Arg(column="client_connection_id", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="type", javaType=Integer.class, jdbcType=JdbcType.INTEGER),
-        @Arg(column="client_time", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="server_time", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="numeric_value", javaType=BigDecimal.class, jdbcType=JdbcType.DECIMAL),
-        @Arg(column="text", javaType=String.class, jdbcType=JdbcType.VARCHAR)
-    })
-    ClientEventRecord selectOne(SelectStatementProvider selectStatement);
-
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    @ConstructorArgs({
-        @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true),
-        @Arg(column="client_connection_id", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="type", javaType=Integer.class, jdbcType=JdbcType.INTEGER),
-        @Arg(column="client_time", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="server_time", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="numeric_value", javaType=BigDecimal.class, jdbcType=JdbcType.DECIMAL),
-        @Arg(column="text", javaType=String.class, jdbcType=JdbcType.VARCHAR)
-    })
+    @Results(id="ClientEventRecordResult")
+    @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true)
+    @Arg(column="client_connection_id", javaType=Long.class, jdbcType=JdbcType.BIGINT)
+    @Arg(column="type", javaType=Integer.class, jdbcType=JdbcType.INTEGER)
+    @Arg(column="client_time", javaType=Long.class, jdbcType=JdbcType.BIGINT)
+    @Arg(column="server_time", javaType=Long.class, jdbcType=JdbcType.BIGINT)
+    @Arg(column="numeric_value", javaType=BigDecimal.class, jdbcType=JdbcType.DECIMAL)
+    @Arg(column="text", javaType=String.class, jdbcType=JdbcType.VARCHAR)
     List<ClientEventRecord> selectMany(SelectStatementProvider selectStatement);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    @UpdateProvider(type=SqlProviderAdapter.class, method="update")
-    int update(UpdateStatementProvider updateStatement);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
+    @SelectProvider(type=SqlProviderAdapter.class, method="select")
+    @ResultMap("ClientEventRecordResult")
+    Optional<ClientEventRecord> selectOne(SelectStatementProvider selectStatement);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<Long>> countByExample() {
-        return SelectDSL.selectWithMapper(this::count, SqlBuilder.count())
-                .from(clientEventRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
+    default long count(CountDSLCompleter completer) {
+        return MyBatis3Utils.countFrom(this::count, clientEventRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    default DeleteDSL<MyBatis3DeleteModelAdapter<Integer>> deleteByExample() {
-        return DeleteDSL.deleteFromWithMapper(this::delete, clientEventRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
+    default int delete(DeleteDSLCompleter completer) {
+        return MyBatis3Utils.deleteFrom(this::delete, clientEventRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
     default int deleteByPrimaryKey(Long id_) {
-        return DeleteDSL.deleteFromWithMapper(this::delete, clientEventRecord)
-                .where(id, isEqualTo(id_))
-                .build()
-                .execute();
+        return delete(c -> 
+            c.where(id, isEqualTo(id_))
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    default int insert(ClientEventRecord record) {
-        return insert(SqlBuilder.insert(record)
-                .into(clientEventRecord)
-                .map(id).toProperty("id")
-                .map(clientConnectionId).toProperty("clientConnectionId")
-                .map(type).toProperty("type")
-                .map(clientTime).toProperty("clientTime")
-                .map(serverTime).toProperty("serverTime")
-                .map(numericValue).toProperty("numericValue")
-                .map(text).toProperty("text")
-                .build()
-                .render(RenderingStrategy.MYBATIS3));
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
+    default int insert(ClientEventRecord row) {
+        return MyBatis3Utils.insert(this::insert, row, clientEventRecord, c ->
+            c.withMappedColumn(id)
+            .withMappedColumn(clientConnectionId)
+            .withMappedColumn(type)
+            .withMappedColumn(clientTime)
+            .withMappedColumn(serverTime)
+            .withMappedColumn(numericValue)
+            .withMappedColumn(text)
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    default int insertSelective(ClientEventRecord record) {
-        return insert(SqlBuilder.insert(record)
-                .into(clientEventRecord)
-                .map(id).toPropertyWhenPresent("id", record::getId)
-                .map(clientConnectionId).toPropertyWhenPresent("clientConnectionId", record::getClientConnectionId)
-                .map(type).toPropertyWhenPresent("type", record::getType)
-                .map(clientTime).toPropertyWhenPresent("clientTime", record::getClientTime)
-                .map(serverTime).toPropertyWhenPresent("serverTime", record::getServerTime)
-                .map(numericValue).toPropertyWhenPresent("numericValue", record::getNumericValue)
-                .map(text).toPropertyWhenPresent("text", record::getText)
-                .build()
-                .render(RenderingStrategy.MYBATIS3));
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
+    default int insertMultiple(Collection<ClientEventRecord> records) {
+        return MyBatis3Utils.insertMultiple(this::insertMultiple, records, clientEventRecord, c ->
+            c.withMappedColumn(id)
+            .withMappedColumn(clientConnectionId)
+            .withMappedColumn(type)
+            .withMappedColumn(clientTime)
+            .withMappedColumn(serverTime)
+            .withMappedColumn(numericValue)
+            .withMappedColumn(text)
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<ClientEventRecord>>> selectByExample() {
-        return SelectDSL.selectWithMapper(this::selectMany, id, clientConnectionId, type, clientTime, serverTime, numericValue, text)
-                .from(clientEventRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
+    default int insertSelective(ClientEventRecord row) {
+        return MyBatis3Utils.insert(this::insert, row, clientEventRecord, c ->
+            c.withMappedColumnWhenPresent(id, row::getId)
+            .withMappedColumnWhenPresent(clientConnectionId, row::getClientConnectionId)
+            .withMappedColumnWhenPresent(type, row::getType)
+            .withMappedColumnWhenPresent(clientTime, row::getClientTime)
+            .withMappedColumnWhenPresent(serverTime, row::getServerTime)
+            .withMappedColumnWhenPresent(numericValue, row::getNumericValue)
+            .withMappedColumnWhenPresent(text, row::getText)
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<ClientEventRecord>>> selectDistinctByExample() {
-        return SelectDSL.selectDistinctWithMapper(this::selectMany, id, clientConnectionId, type, clientTime, serverTime, numericValue, text)
-                .from(clientEventRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
+    default Optional<ClientEventRecord> selectOne(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectOne(this::selectOne, selectList, clientEventRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    default ClientEventRecord selectByPrimaryKey(Long id_) {
-        return SelectDSL.selectWithMapper(this::selectOne, id, clientConnectionId, type, clientTime, serverTime, numericValue, text)
-                .from(clientEventRecord)
-                .where(id, isEqualTo(id_))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
+    default List<ClientEventRecord> select(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectList(this::selectMany, selectList, clientEventRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    default UpdateDSL<MyBatis3UpdateModelAdapter<Integer>> updateByExample(ClientEventRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, clientEventRecord)
-                .set(id).equalTo(record::getId)
-                .set(clientConnectionId).equalTo(record::getClientConnectionId)
-                .set(type).equalTo(record::getType)
-                .set(clientTime).equalTo(record::getClientTime)
-                .set(serverTime).equalTo(record::getServerTime)
-                .set(numericValue).equalTo(record::getNumericValue)
-                .set(text).equalTo(record::getText);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
+    default List<ClientEventRecord> selectDistinct(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectDistinct(this::selectMany, selectList, clientEventRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    default UpdateDSL<MyBatis3UpdateModelAdapter<Integer>> updateByExampleSelective(ClientEventRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, clientEventRecord)
-                .set(id).equalToWhenPresent(record::getId)
-                .set(clientConnectionId).equalToWhenPresent(record::getClientConnectionId)
-                .set(type).equalToWhenPresent(record::getType)
-                .set(clientTime).equalToWhenPresent(record::getClientTime)
-                .set(serverTime).equalToWhenPresent(record::getServerTime)
-                .set(numericValue).equalToWhenPresent(record::getNumericValue)
-                .set(text).equalToWhenPresent(record::getText);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
+    default Optional<ClientEventRecord> selectByPrimaryKey(Long id_) {
+        return selectOne(c ->
+            c.where(id, isEqualTo(id_))
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    default int updateByPrimaryKey(ClientEventRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, clientEventRecord)
-                .set(clientConnectionId).equalTo(record::getClientConnectionId)
-                .set(type).equalTo(record::getType)
-                .set(clientTime).equalTo(record::getClientTime)
-                .set(serverTime).equalTo(record::getServerTime)
-                .set(numericValue).equalTo(record::getNumericValue)
-                .set(text).equalTo(record::getText)
-                .where(id, isEqualTo(record::getId))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
+    default int update(UpdateDSLCompleter completer) {
+        return MyBatis3Utils.update(this::update, clientEventRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: client_event")
-    default int updateByPrimaryKeySelective(ClientEventRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, clientEventRecord)
-                .set(clientConnectionId).equalToWhenPresent(record::getClientConnectionId)
-                .set(type).equalToWhenPresent(record::getType)
-                .set(clientTime).equalToWhenPresent(record::getClientTime)
-                .set(serverTime).equalToWhenPresent(record::getServerTime)
-                .set(numericValue).equalToWhenPresent(record::getNumericValue)
-                .set(text).equalToWhenPresent(record::getText)
-                .where(id, isEqualTo(record::getId))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8196271+01:00", comments="Source Table: client_event")
+    static UpdateDSL updateAllColumns(ClientEventRecord row, UpdateDSL dsl) {
+        return dsl.set(id).equalTo(row::getId)
+                .set(clientConnectionId).equalTo(row::getClientConnectionId)
+                .set(type).equalTo(row::getType)
+                .set(clientTime).equalTo(row::getClientTime)
+                .set(serverTime).equalTo(row::getServerTime)
+                .set(numericValue).equalTo(row::getNumericValue)
+                .set(text).equalTo(row::getText);
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8206285+01:00", comments="Source Table: client_event")
+    static UpdateDSL updateSelectiveColumns(ClientEventRecord row, UpdateDSL dsl) {
+        return dsl.set(id).equalToWhenPresent(row::getId)
+                .set(clientConnectionId).equalToWhenPresent(row::getClientConnectionId)
+                .set(type).equalToWhenPresent(row::getType)
+                .set(clientTime).equalToWhenPresent(row::getClientTime)
+                .set(serverTime).equalToWhenPresent(row::getServerTime)
+                .set(numericValue).equalToWhenPresent(row::getNumericValue)
+                .set(text).equalToWhenPresent(row::getText);
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8206285+01:00", comments="Source Table: client_event")
+    default int updateByPrimaryKey(ClientEventRecord row) {
+        return update(c ->
+            c.set(clientConnectionId).equalTo(row::getClientConnectionId)
+            .set(type).equalTo(row::getType)
+            .set(clientTime).equalTo(row::getClientTime)
+            .set(serverTime).equalTo(row::getServerTime)
+            .set(numericValue).equalTo(row::getNumericValue)
+            .set(text).equalTo(row::getText)
+            .where(id, isEqualTo(row::getId))
+        );
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8206285+01:00", comments="Source Table: client_event")
+    default int updateByPrimaryKeySelective(ClientEventRecord row) {
+        return update(c ->
+            c.set(clientConnectionId).equalToWhenPresent(row::getClientConnectionId)
+            .set(type).equalToWhenPresent(row::getType)
+            .set(clientTime).equalToWhenPresent(row::getClientTime)
+            .set(serverTime).equalToWhenPresent(row::getServerTime)
+            .set(numericValue).equalToWhenPresent(row::getNumericValue)
+            .set(text).equalToWhenPresent(row::getText)
+            .where(id, isEqualTo(row::getId))
+        );
     }
 
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator",comments="Source Table: exam")
@@ -201,8 +190,8 @@ public interface ClientEventRecordMapper {
     @ConstructorArgs({@Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true)})
     List<Long> selectIds(SelectStatementProvider select);
 
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<Long>>> selectIdsByExample() {
-        return SelectDSL.selectDistinctWithMapper(this::selectIds, id)
+    default org.mybatis.dynamic.sql.select.QueryExpressionDSL<MyBatis3SelectModelAdapter<List<Long>>> selectIdsByExample() {
+        return SelectDSL.selectDistinct(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectIds), id)
                         .from(clientEventRecord);
     }
 }

@@ -77,11 +77,11 @@ public class IndicatorDAOImpl implements IndicatorDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<Collection<Indicator>> allMatching(final FilterMap filterMap, final Predicate<Indicator> predicate) {
-        return Result.tryCatch(() -> this.indicatorRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.indicatorRecordMapper.select(c -> c
                 .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         ExamRecordDynamicSqlSupport.id,
-                        SqlBuilder.equalTo(IndicatorRecordDynamicSqlSupport.examId))
+                        SqlBuilder.isEqualTo(IndicatorRecordDynamicSqlSupport.examId))
                 .where(
                         ExamRecordDynamicSqlSupport.institutionId,
                         isEqualToWhenPresent(filterMap.getInstitutionId()))
@@ -90,9 +90,7 @@ public class IndicatorDAOImpl implements IndicatorDAO {
                         isEqualToWhenPresent(filterMap.getIndicatorExamId()))
                 .and(
                         IndicatorRecordDynamicSqlSupport.name,
-                        isLikeWhenPresent(filterMap.getIndicatorName()))
-                .build()
-                .execute()
+                        isLikeWhenPresent(filterMap.getIndicatorName())))
                 .stream()
                 .map(this::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -109,10 +107,8 @@ public class IndicatorDAOImpl implements IndicatorDAO {
                 return Collections.emptyList();
             }
 
-            return this.indicatorRecordMapper.selectByExample()
-                    .where(IndicatorRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.indicatorRecordMapper.select(c -> c
+                    .where(IndicatorRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -124,6 +120,10 @@ public class IndicatorDAOImpl implements IndicatorDAO {
     @Transactional
     public Result<Indicator> save(final Indicator modified) {
         return Result.tryCatch(() -> {
+
+            if (modified.id == null) {
+                throw new IllegalArgumentException("Indicator.id is null");
+            }
 
             final IndicatorRecord newRecord = new IndicatorRecord(
                     modified.id,
@@ -137,10 +137,9 @@ public class IndicatorDAOImpl implements IndicatorDAO {
             this.indicatorRecordMapper.updateByPrimaryKeySelective(newRecord);
 
             // update also the thresholds
-            this.thresholdRecordMapper.deleteByExample()
-                    .where(ThresholdRecordDynamicSqlSupport.indicatorId, isEqualTo(modified.id))
-                    .build()
-                    .execute();
+            this.thresholdRecordMapper.delete(c -> c.where(
+                    ThresholdRecordDynamicSqlSupport.indicatorId,
+                    isEqualTo(modified.id)));
 
             modified.thresholds
                     .stream()
@@ -152,7 +151,10 @@ public class IndicatorDAOImpl implements IndicatorDAO {
                             threshold.icon))
                     .forEach(this.thresholdRecordMapper::insert);
 
-            return this.indicatorRecordMapper.selectByPrimaryKey(modified.id);
+            return this.indicatorRecordMapper.selectByPrimaryKey(modified.id)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            entityType(),
+                            String.valueOf(modified.id)));
         })
                 .flatMap(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -203,16 +205,12 @@ public class IndicatorDAOImpl implements IndicatorDAO {
             }
 
             // first delete all thresholds of indicators
-            this.thresholdRecordMapper.deleteByExample()
-                    .where(ThresholdRecordDynamicSqlSupport.indicatorId, isIn(ids))
-                    .build()
-                    .execute();
+            this.thresholdRecordMapper.delete(c -> c
+                    .where(ThresholdRecordDynamicSqlSupport.indicatorId, isIn(ids)));
 
             // then delete all indicators
-            this.indicatorRecordMapper.deleteByExample()
-                    .where(IndicatorRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.indicatorRecordMapper.delete(c -> c
+                    .where(IndicatorRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.INDICATOR))
@@ -223,10 +221,8 @@ public class IndicatorDAOImpl implements IndicatorDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<Collection<Indicator>> allForExam(final Long examId) {
-        return Result.tryCatch(() -> this.indicatorRecordMapper.selectByExample()
-                .where(IndicatorRecordDynamicSqlSupport.examId, isEqualTo(examId))
-                .build()
-                .execute()
+        return Result.tryCatch(() -> this.indicatorRecordMapper.select(c -> c
+                .where(IndicatorRecordDynamicSqlSupport.examId, isEqualTo(examId)))
                 .stream()
                 .map(this::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -272,16 +268,12 @@ public class IndicatorDAOImpl implements IndicatorDAO {
             }
 
             // first delete all thresholds of indicators
-            this.thresholdRecordMapper.deleteByExample()
-                    .where(ThresholdRecordDynamicSqlSupport.indicatorId, isIn(ids))
-                    .build()
-                    .execute();
+            this.thresholdRecordMapper.delete(c -> c
+                    .where(ThresholdRecordDynamicSqlSupport.indicatorId, isIn(ids)));
 
             // then delete all indicators
-            Integer execute = this.indicatorRecordMapper.deleteByExample()
-                    .where(IndicatorRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            int execute = this.indicatorRecordMapper.delete(c -> c
+                    .where(IndicatorRecordDynamicSqlSupport.id, isIn(ids)));
 
             log.info("Deleted {} indicators for Exam: {}", execute, examId);
 
@@ -294,16 +286,14 @@ public class IndicatorDAOImpl implements IndicatorDAO {
     }
 
     private Result<Collection<EntityDependency>> allIdsOfInstitution(final EntityKey institutionKey) {
-        return Result.tryCatch(() -> this.indicatorRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.indicatorRecordMapper.select(c -> c
                 .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         ExamRecordDynamicSqlSupport.id,
-                        equalTo(IndicatorRecordDynamicSqlSupport.examId))
+                        isEqualTo(IndicatorRecordDynamicSqlSupport.examId))
                 .where(
                         ExamRecordDynamicSqlSupport.institutionId,
-                        isEqualTo(Long.parseLong(institutionKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.parseLong(institutionKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         institutionKey,
@@ -314,16 +304,14 @@ public class IndicatorDAOImpl implements IndicatorDAO {
     }
 
     private Result<Collection<EntityDependency>> allIdsOfLmsSetup(final EntityKey lmsSetupKey) {
-        return Result.tryCatch(() -> this.indicatorRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.indicatorRecordMapper.select(c -> c
                 .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         ExamRecordDynamicSqlSupport.id,
-                        equalTo(IndicatorRecordDynamicSqlSupport.examId))
+                        isEqualTo(IndicatorRecordDynamicSqlSupport.examId))
                 .where(
                         ExamRecordDynamicSqlSupport.lmsSetupId,
-                        isEqualTo(Long.parseLong(lmsSetupKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.parseLong(lmsSetupKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         lmsSetupKey,
@@ -334,16 +322,14 @@ public class IndicatorDAOImpl implements IndicatorDAO {
     }
 
     private Result<Collection<EntityDependency>> allIdsOfUser(final EntityKey userKey) {
-        return Result.tryCatch(() -> this.indicatorRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.indicatorRecordMapper.select(c -> c
                 .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         ExamRecordDynamicSqlSupport.id,
-                        equalTo(IndicatorRecordDynamicSqlSupport.examId))
+                        isEqualTo(IndicatorRecordDynamicSqlSupport.examId))
                 .where(
                         ExamRecordDynamicSqlSupport.owner,
-                        isEqualTo(userKey.modelId))
-                .build()
-                .execute()
+                        isEqualTo(userKey.modelId)))
                 .stream()
                 .map(rec -> new EntityDependency(
                         userKey,
@@ -354,12 +340,10 @@ public class IndicatorDAOImpl implements IndicatorDAO {
     }
 
     private Result<Collection<EntityDependency>> allIdsOfExam(final EntityKey examKey) {
-        return Result.tryCatch(() -> this.indicatorRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.indicatorRecordMapper.select(c -> c
                 .where(
                         IndicatorRecordDynamicSqlSupport.examId,
-                        isEqualTo(Long.parseLong(examKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.parseLong(examKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         examKey,
@@ -370,28 +354,18 @@ public class IndicatorDAOImpl implements IndicatorDAO {
     }
 
     private Result<IndicatorRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-
-            final IndicatorRecord record = this.indicatorRecordMapper
-                    .selectByPrimaryKey(id);
-
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.indicatorRecordMapper
+                .selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         entityType(),
-                        String.valueOf(id));
-            }
-
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     private Result<Indicator> toDomainModel(final IndicatorRecord record) {
         return Result.tryCatch(() -> {
 
-            final List<Threshold> thresholds = this.thresholdRecordMapper.selectByExample()
-                    .where(ThresholdRecordDynamicSqlSupport.indicatorId, isEqualTo(record.getId()))
-                    .build()
-                    .execute()
+            final List<Threshold> thresholds = this.thresholdRecordMapper.select(c -> c
+                    .where(ThresholdRecordDynamicSqlSupport.indicatorId, isEqualTo(record.getId())))
                     .stream()
                     .map(tRec -> new Threshold(
                             tRec.getValue().doubleValue(),

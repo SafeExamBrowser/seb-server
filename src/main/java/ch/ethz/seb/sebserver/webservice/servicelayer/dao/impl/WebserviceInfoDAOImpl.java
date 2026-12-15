@@ -11,6 +11,7 @@ package ch.ethz.seb.sebserver.webservice.servicelayer.dao.impl;
 import java.util.List;
 
 import org.mybatis.dynamic.sql.SqlBuilder;
+import org.mybatis.dynamic.sql.dsl.SelectDSLCompleter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -50,9 +51,7 @@ public class WebserviceInfoDAOImpl implements WebserviceInfoDAO {
     public boolean isInitialized() {
         try {
             this.webserviceServerInfoRecordMapper
-                    .selectByExample()
-                    .build()
-                    .execute();
+                    .select(SelectDSLCompleter.allRows());
             return true;
         } catch (final Exception e) {
             log.warn("DB Context not initialized yet: {}", e.getMessage());
@@ -77,10 +76,8 @@ public class WebserviceInfoDAOImpl implements WebserviceInfoDAO {
     public boolean isMaster(final String uuid) {
         try {
             final List<WebserviceServerInfoRecord> masters = this.webserviceServerInfoRecordMapper
-                    .selectByExample()
-                    .where(WebserviceServerInfoRecordDynamicSqlSupport.master, SqlBuilder.isNotEqualTo(0))
-                    .build()
-                    .execute();
+                    .select(c -> c
+                            .where(WebserviceServerInfoRecordDynamicSqlSupport.master, SqlBuilder.isNotEqualTo(0)));
 
             if (masters != null && !masters.isEmpty()) {
                 if (masters.size() > 1) {
@@ -99,7 +96,7 @@ public class WebserviceInfoDAOImpl implements WebserviceInfoDAO {
                     return this.setMasterTo(uuid);
                 }
 
-                final WebserviceServerInfoRecord masterRec = masters.get(0);
+                final WebserviceServerInfoRecord masterRec = masters.getFirst();
                 if (masterRec.getUuid().equals(uuid)) {
                     // This webservice is the master. Update time-stamp to remain being master
                     final long now = Utils.getMillisecondsNow();
@@ -149,22 +146,18 @@ public class WebserviceInfoDAOImpl implements WebserviceInfoDAO {
         final long now = Utils.getMillisecondsNow();
 
         // check if this is registered
-        final List<WebserviceServerInfoRecord> entries = this.webserviceServerInfoRecordMapper.selectByExample()
-                .where(WebserviceServerInfoRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid))
-                .build()
-                .execute();
+        final List<WebserviceServerInfoRecord> entries = this.webserviceServerInfoRecordMapper.select(c -> c
+                .where(WebserviceServerInfoRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid)));
 
         if (entries == null || entries.isEmpty()) {
             log.warn("The webservice with uuid: {} is not registered and cannot become a master", uuid);
             return false;
         }
 
-        final Integer execute = this.webserviceServerInfoRecordMapper.updateByExampleSelective(
-                new WebserviceServerInfoRecord(null, null, null, 1, now))
-                .where(WebserviceServerInfoRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid))
-                .build()
-                .execute();
-        if (execute == null || execute <= 0) {
+        final int execute = this.webserviceServerInfoRecordMapper.update(c -> WebserviceServerInfoRecordMapper
+                .updateSelectiveColumns(new WebserviceServerInfoRecord(null, null, null, 1, now), c)
+                .where(WebserviceServerInfoRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid)));
+        if (execute <= 0) {
             log.error("Failed to update webservice with uuid: {} to become master", uuid);
             return false;
         }
@@ -178,10 +171,8 @@ public class WebserviceInfoDAOImpl implements WebserviceInfoDAO {
     @Override
     public boolean unregister(final String uuid) {
         try {
-            this.webserviceServerInfoRecordMapper.deleteByExample()
-                    .where(WebserviceServerInfoRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid))
-                    .build()
-                    .execute();
+            this.webserviceServerInfoRecordMapper.delete(c -> c
+                    .where(WebserviceServerInfoRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid)));
             return true;
         } catch (final Exception e) {
             log.warn("Failed to unregister webservice: uuid: {}, cause: ", uuid, e);

@@ -1,212 +1,192 @@
 package ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper;
 
 import static ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.BatchActionRecordDynamicSqlSupport.*;
-import static org.mybatis.dynamic.sql.SqlBuilder.*;
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
 
+import ch.ethz.seb.sebserver.webservice.datalayer.batis.MyBatis3SelectModelAdapter;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.BatchActionRecord;
-import java.util.List;
 import jakarta.annotation.Generated;
+import java.util.List;
+import java.util.Optional;
 import org.apache.ibatis.annotations.Arg;
 import org.apache.ibatis.annotations.ConstructorArgs;
-import org.apache.ibatis.annotations.DeleteProvider;
 import org.apache.ibatis.annotations.InsertProvider;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.ResultMap;
+import org.apache.ibatis.annotations.Results;
 import org.apache.ibatis.annotations.SelectKey;
 import org.apache.ibatis.annotations.SelectProvider;
-import org.apache.ibatis.annotations.UpdateProvider;
 import org.apache.ibatis.type.JdbcType;
-import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.delete.DeleteDSL;
-import org.mybatis.dynamic.sql.delete.MyBatis3DeleteModelAdapter;
-import org.mybatis.dynamic.sql.delete.render.DeleteStatementProvider;
+import org.mybatis.dynamic.sql.BasicColumn;
+import org.mybatis.dynamic.sql.dsl.CountDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.DeleteDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.SelectDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.UpdateDSL;
+import org.mybatis.dynamic.sql.dsl.UpdateDSLCompleter;
 import org.mybatis.dynamic.sql.insert.render.InsertStatementProvider;
-import org.mybatis.dynamic.sql.render.RenderingStrategy;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
-import org.mybatis.dynamic.sql.update.MyBatis3UpdateModelAdapter;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
-import org.mybatis.dynamic.sql.update.render.UpdateStatementProvider;
 import org.mybatis.dynamic.sql.util.SqlProviderAdapter;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonCountMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonDeleteMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonUpdateMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.MyBatis3Utils;
 
 @Mapper
-public interface BatchActionRecordMapper {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.086+02:00", comments="Source Table: batch_action")
-    @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    long count(SelectStatementProvider selectStatement);
+public interface BatchActionRecordMapper extends CommonCountMapper, CommonDeleteMapper, CommonUpdateMapper {
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    BasicColumn[] selectList = BasicColumn.columnList(id, institutionId, owner, actionType, attributes, sourceIds, successful, lastUpdate, processorId);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.086+02:00", comments="Source Table: batch_action")
-    @DeleteProvider(type=SqlProviderAdapter.class, method="delete")
-    int delete(DeleteStatementProvider deleteStatement);
-
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.086+02:00", comments="Source Table: batch_action")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8417849+01:00", comments="Source Table: batch_action")
     @InsertProvider(type=SqlProviderAdapter.class, method="insert")
-    @SelectKey(statement="SELECT LAST_INSERT_ID()", keyProperty="record.id", before=false, resultType=Long.class)
+    @SelectKey(statement="SELECT LAST_INSERT_ID()", keyProperty="row.id", before=false, resultType=Long.class)
     int insert(InsertStatementProvider<BatchActionRecord> insertStatement);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.086+02:00", comments="Source Table: batch_action")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8417849+01:00", comments="Source Table: batch_action")
     @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    @ConstructorArgs({
-        @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true),
-        @Arg(column="institution_id", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="owner", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="action_type", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="attributes", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="source_ids", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="successful", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="last_update", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="processor_id", javaType=String.class, jdbcType=JdbcType.VARCHAR)
-    })
-    BatchActionRecord selectOne(SelectStatementProvider selectStatement);
-
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.086+02:00", comments="Source Table: batch_action")
-    @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    @ConstructorArgs({
-        @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true),
-        @Arg(column="institution_id", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="owner", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="action_type", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="attributes", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="source_ids", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="successful", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="last_update", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="processor_id", javaType=String.class, jdbcType=JdbcType.VARCHAR)
-    })
+    @Results(id="BatchActionRecordResult")
+    @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true)
+    @Arg(column="institution_id", javaType=Long.class, jdbcType=JdbcType.BIGINT)
+    @Arg(column="owner", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="action_type", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="attributes", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="source_ids", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="successful", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="last_update", javaType=Long.class, jdbcType=JdbcType.BIGINT)
+    @Arg(column="processor_id", javaType=String.class, jdbcType=JdbcType.VARCHAR)
     List<BatchActionRecord> selectMany(SelectStatementProvider selectStatement);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.086+02:00", comments="Source Table: batch_action")
-    @UpdateProvider(type=SqlProviderAdapter.class, method="update")
-    int update(UpdateStatementProvider updateStatement);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    @SelectProvider(type=SqlProviderAdapter.class, method="select")
+    @ResultMap("BatchActionRecordResult")
+    Optional<BatchActionRecord> selectOne(SelectStatementProvider selectStatement);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.086+02:00", comments="Source Table: batch_action")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<Long>> countByExample() {
-        return SelectDSL.selectWithMapper(this::count, SqlBuilder.count())
-                .from(batchActionRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    default long count(CountDSLCompleter completer) {
+        return MyBatis3Utils.countFrom(this::count, batchActionRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.086+02:00", comments="Source Table: batch_action")
-    default DeleteDSL<MyBatis3DeleteModelAdapter<Integer>> deleteByExample() {
-        return DeleteDSL.deleteFromWithMapper(this::delete, batchActionRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    default int delete(DeleteDSLCompleter completer) {
+        return MyBatis3Utils.deleteFrom(this::delete, batchActionRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.086+02:00", comments="Source Table: batch_action")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
     default int deleteByPrimaryKey(Long id_) {
-        return DeleteDSL.deleteFromWithMapper(this::delete, batchActionRecord)
-                .where(id, isEqualTo(id_))
-                .build()
-                .execute();
+        return delete(c -> 
+            c.where(id, isEqualTo(id_))
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.086+02:00", comments="Source Table: batch_action")
-    default int insert(BatchActionRecord record) {
-        return insert(SqlBuilder.insert(record)
-                .into(batchActionRecord)
-                .map(institutionId).toProperty("institutionId")
-                .map(owner).toProperty("owner")
-                .map(actionType).toProperty("actionType")
-                .map(attributes).toProperty("attributes")
-                .map(sourceIds).toProperty("sourceIds")
-                .map(successful).toProperty("successful")
-                .map(lastUpdate).toProperty("lastUpdate")
-                .map(processorId).toProperty("processorId")
-                .build()
-                .render(RenderingStrategy.MYBATIS3));
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    default int insert(BatchActionRecord row) {
+        return MyBatis3Utils.insert(this::insert, row, batchActionRecord, c ->
+            c.withMappedColumn(institutionId)
+            .withMappedColumn(owner)
+            .withMappedColumn(actionType)
+            .withMappedColumn(attributes)
+            .withMappedColumn(sourceIds)
+            .withMappedColumn(successful)
+            .withMappedColumn(lastUpdate)
+            .withMappedColumn(processorId)
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.086+02:00", comments="Source Table: batch_action")
-    default int insertSelective(BatchActionRecord record) {
-        return insert(SqlBuilder.insert(record)
-                .into(batchActionRecord)
-                .map(institutionId).toPropertyWhenPresent("institutionId", record::getInstitutionId)
-                .map(owner).toPropertyWhenPresent("owner", record::getOwner)
-                .map(actionType).toPropertyWhenPresent("actionType", record::getActionType)
-                .map(attributes).toPropertyWhenPresent("attributes", record::getAttributes)
-                .map(sourceIds).toPropertyWhenPresent("sourceIds", record::getSourceIds)
-                .map(successful).toPropertyWhenPresent("successful", record::getSuccessful)
-                .map(lastUpdate).toPropertyWhenPresent("lastUpdate", record::getLastUpdate)
-                .map(processorId).toPropertyWhenPresent("processorId", record::getProcessorId)
-                .build()
-                .render(RenderingStrategy.MYBATIS3));
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    default int insertSelective(BatchActionRecord row) {
+        return MyBatis3Utils.insert(this::insert, row, batchActionRecord, c ->
+            c.withMappedColumnWhenPresent(institutionId, row::getInstitutionId)
+            .withMappedColumnWhenPresent(owner, row::getOwner)
+            .withMappedColumnWhenPresent(actionType, row::getActionType)
+            .withMappedColumnWhenPresent(attributes, row::getAttributes)
+            .withMappedColumnWhenPresent(sourceIds, row::getSourceIds)
+            .withMappedColumnWhenPresent(successful, row::getSuccessful)
+            .withMappedColumnWhenPresent(lastUpdate, row::getLastUpdate)
+            .withMappedColumnWhenPresent(processorId, row::getProcessorId)
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.086+02:00", comments="Source Table: batch_action")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<BatchActionRecord>>> selectByExample() {
-        return SelectDSL.selectWithMapper(this::selectMany, id, institutionId, owner, actionType, attributes, sourceIds, successful, lastUpdate, processorId)
-                .from(batchActionRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    default Optional<BatchActionRecord> selectOne(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectOne(this::selectOne, selectList, batchActionRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.086+02:00", comments="Source Table: batch_action")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<BatchActionRecord>>> selectDistinctByExample() {
-        return SelectDSL.selectDistinctWithMapper(this::selectMany, id, institutionId, owner, actionType, attributes, sourceIds, successful, lastUpdate, processorId)
-                .from(batchActionRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    default List<BatchActionRecord> select(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectList(this::selectMany, selectList, batchActionRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.086+02:00", comments="Source Table: batch_action")
-    default BatchActionRecord selectByPrimaryKey(Long id_) {
-        return SelectDSL.selectWithMapper(this::selectOne, id, institutionId, owner, actionType, attributes, sourceIds, successful, lastUpdate, processorId)
-                .from(batchActionRecord)
-                .where(id, isEqualTo(id_))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    default List<BatchActionRecord> selectDistinct(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectDistinct(this::selectMany, selectList, batchActionRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.088+02:00", comments="Source Table: batch_action")
-    default UpdateDSL<MyBatis3UpdateModelAdapter<Integer>> updateByExample(BatchActionRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, batchActionRecord)
-                .set(institutionId).equalTo(record::getInstitutionId)
-                .set(owner).equalTo(record::getOwner)
-                .set(actionType).equalTo(record::getActionType)
-                .set(attributes).equalTo(record::getAttributes)
-                .set(sourceIds).equalTo(record::getSourceIds)
-                .set(successful).equalTo(record::getSuccessful)
-                .set(lastUpdate).equalTo(record::getLastUpdate)
-                .set(processorId).equalTo(record::getProcessorId);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    default Optional<BatchActionRecord> selectByPrimaryKey(Long id_) {
+        return selectOne(c ->
+            c.where(id, isEqualTo(id_))
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.088+02:00", comments="Source Table: batch_action")
-    default UpdateDSL<MyBatis3UpdateModelAdapter<Integer>> updateByExampleSelective(BatchActionRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, batchActionRecord)
-                .set(institutionId).equalToWhenPresent(record::getInstitutionId)
-                .set(owner).equalToWhenPresent(record::getOwner)
-                .set(actionType).equalToWhenPresent(record::getActionType)
-                .set(attributes).equalToWhenPresent(record::getAttributes)
-                .set(sourceIds).equalToWhenPresent(record::getSourceIds)
-                .set(successful).equalToWhenPresent(record::getSuccessful)
-                .set(lastUpdate).equalToWhenPresent(record::getLastUpdate)
-                .set(processorId).equalToWhenPresent(record::getProcessorId);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    default int update(UpdateDSLCompleter completer) {
+        return MyBatis3Utils.update(this::update, batchActionRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.088+02:00", comments="Source Table: batch_action")
-    default int updateByPrimaryKey(BatchActionRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, batchActionRecord)
-                .set(institutionId).equalTo(record::getInstitutionId)
-                .set(owner).equalTo(record::getOwner)
-                .set(actionType).equalTo(record::getActionType)
-                .set(attributes).equalTo(record::getAttributes)
-                .set(sourceIds).equalTo(record::getSourceIds)
-                .set(successful).equalTo(record::getSuccessful)
-                .set(lastUpdate).equalTo(record::getLastUpdate)
-                .set(processorId).equalTo(record::getProcessorId)
-                .where(id, isEqualTo(record::getId))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    static UpdateDSL updateAllColumns(BatchActionRecord row, UpdateDSL dsl) {
+        return dsl.set(id).equalTo(row::getId)
+                .set(institutionId).equalTo(row::getInstitutionId)
+                .set(owner).equalTo(row::getOwner)
+                .set(actionType).equalTo(row::getActionType)
+                .set(attributes).equalTo(row::getAttributes)
+                .set(sourceIds).equalTo(row::getSourceIds)
+                .set(successful).equalTo(row::getSuccessful)
+                .set(lastUpdate).equalTo(row::getLastUpdate)
+                .set(processorId).equalTo(row::getProcessorId);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.088+02:00", comments="Source Table: batch_action")
-    default int updateByPrimaryKeySelective(BatchActionRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, batchActionRecord)
-                .set(institutionId).equalToWhenPresent(record::getInstitutionId)
-                .set(owner).equalToWhenPresent(record::getOwner)
-                .set(actionType).equalToWhenPresent(record::getActionType)
-                .set(attributes).equalToWhenPresent(record::getAttributes)
-                .set(sourceIds).equalToWhenPresent(record::getSourceIds)
-                .set(successful).equalToWhenPresent(record::getSuccessful)
-                .set(lastUpdate).equalToWhenPresent(record::getLastUpdate)
-                .set(processorId).equalToWhenPresent(record::getProcessorId)
-                .where(id, isEqualTo(record::getId))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    static UpdateDSL updateSelectiveColumns(BatchActionRecord row, UpdateDSL dsl) {
+        return dsl.set(id).equalToWhenPresent(row::getId)
+                .set(institutionId).equalToWhenPresent(row::getInstitutionId)
+                .set(owner).equalToWhenPresent(row::getOwner)
+                .set(actionType).equalToWhenPresent(row::getActionType)
+                .set(attributes).equalToWhenPresent(row::getAttributes)
+                .set(sourceIds).equalToWhenPresent(row::getSourceIds)
+                .set(successful).equalToWhenPresent(row::getSuccessful)
+                .set(lastUpdate).equalToWhenPresent(row::getLastUpdate)
+                .set(processorId).equalToWhenPresent(row::getProcessorId);
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    default int updateByPrimaryKey(BatchActionRecord row) {
+        return update(c ->
+            c.set(institutionId).equalTo(row::getInstitutionId)
+            .set(owner).equalTo(row::getOwner)
+            .set(actionType).equalTo(row::getActionType)
+            .set(attributes).equalTo(row::getAttributes)
+            .set(sourceIds).equalTo(row::getSourceIds)
+            .set(successful).equalTo(row::getSuccessful)
+            .set(lastUpdate).equalTo(row::getLastUpdate)
+            .set(processorId).equalTo(row::getProcessorId)
+            .where(id, isEqualTo(row::getId))
+        );
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8427838+01:00", comments="Source Table: batch_action")
+    default int updateByPrimaryKeySelective(BatchActionRecord row) {
+        return update(c ->
+            c.set(institutionId).equalToWhenPresent(row::getInstitutionId)
+            .set(owner).equalToWhenPresent(row::getOwner)
+            .set(actionType).equalToWhenPresent(row::getActionType)
+            .set(attributes).equalToWhenPresent(row::getAttributes)
+            .set(sourceIds).equalToWhenPresent(row::getSourceIds)
+            .set(successful).equalToWhenPresent(row::getSuccessful)
+            .set(lastUpdate).equalToWhenPresent(row::getLastUpdate)
+            .set(processorId).equalToWhenPresent(row::getProcessorId)
+            .where(id, isEqualTo(row::getId))
+        );
     }
 
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator",comments="Source Table: exam")
@@ -214,8 +194,8 @@ public interface BatchActionRecordMapper {
     @ConstructorArgs({@Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true)})
     List<Long> selectIds(SelectStatementProvider select);
 
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<Long>>> selectIdsByExample() {
-        return SelectDSL.selectDistinctWithMapper(this::selectIds, id)
+    default org.mybatis.dynamic.sql.select.QueryExpressionDSL<MyBatis3SelectModelAdapter<List<Long>>> selectIdsByExample() {
+        return SelectDSL.selectDistinct(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectIds), id)
                         .from(batchActionRecord);
     }
 }

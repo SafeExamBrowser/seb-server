@@ -82,11 +82,9 @@ public class BatchActionDAOImpl implements BatchActionDAO {
         return Result.tryCatch(() -> {
 
             final Long oldThreshold = Utils.getMillisecondsNow() - ABANDONED_BATCH_TIME;
-            final BatchActionRecord nextRec = this.batchActionRecordMapper.selectByExample()
+            final BatchActionRecord nextRec = this.batchActionRecordMapper.select(c -> c
                     .where(BatchActionRecordDynamicSqlSupport.lastUpdate, isNull())
-                    .or(BatchActionRecordDynamicSqlSupport.processorId, isNotLike("%" + BatchAction.FINISHED_FLAG))
-                    .build()
-                    .execute()
+                    .or(BatchActionRecordDynamicSqlSupport.processorId, isNotLike("%" + BatchAction.FINISHED_FLAG)))
                     .stream()
                     .filter(rec -> rec.getLastUpdate() == null || rec.getLastUpdate() < oldThreshold)
                     .findFirst()
@@ -106,7 +104,10 @@ public class BatchActionDAOImpl implements BatchActionDAO {
                     processId);
 
             this.batchActionRecordMapper.updateByPrimaryKeySelective(newRecord);
-            return this.batchActionRecordMapper.selectByPrimaryKey(nextRec.getId());
+            return this.batchActionRecordMapper.selectByPrimaryKey(nextRec.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.BATCH_ACTION,
+                            String.valueOf(nextRec.getId())));
         })
                 .flatMap(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -117,7 +118,10 @@ public class BatchActionDAOImpl implements BatchActionDAO {
     public void setSuccessfull(final Long actionId, final String processId, final String modelId) {
         try {
 
-            final BatchActionRecord rec = this.batchActionRecordMapper.selectByPrimaryKey(actionId);
+            final BatchActionRecord rec = this.batchActionRecordMapper.selectByPrimaryKey(actionId)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.BATCH_ACTION,
+                            String.valueOf(actionId)));
 
             if (!processId.equals(rec.getProcessorId())) {
                 throw new RuntimeException("Batch action processor id mismatch: " + processId + " " + rec);
@@ -179,7 +183,10 @@ public class BatchActionDAOImpl implements BatchActionDAO {
     public Result<BatchAction> finishUp(final Long actionId, final String processId, final boolean force) {
         return Result.tryCatch(() -> {
 
-            final BatchActionRecord rec = this.batchActionRecordMapper.selectByPrimaryKey(actionId);
+            final BatchActionRecord rec = this.batchActionRecordMapper.selectByPrimaryKey(actionId)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.BATCH_ACTION,
+                            String.valueOf(actionId)));
 
             if (!processId.equals(rec.getProcessorId())) {
                 throw new RuntimeException("Batch action processor id mismatch: " + processId + " " + rec);
@@ -222,7 +229,10 @@ public class BatchActionDAOImpl implements BatchActionDAO {
                     processId + BatchAction.FINISHED_FLAG);
 
             this.batchActionRecordMapper.updateByPrimaryKeySelective(newRecord);
-            return this.batchActionRecordMapper.selectByPrimaryKey(actionId);
+            return this.batchActionRecordMapper.selectByPrimaryKey(actionId)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.BATCH_ACTION,
+                            String.valueOf(actionId)));
         })
                 .flatMap(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -243,10 +253,8 @@ public class BatchActionDAOImpl implements BatchActionDAO {
                 return Collections.emptyList();
             }
 
-            return this.batchActionRecordMapper.selectByExample()
-                    .where(BatchActionRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.batchActionRecordMapper.select(c -> c
+                    .where(BatchActionRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -261,16 +269,13 @@ public class BatchActionDAOImpl implements BatchActionDAO {
             final Predicate<BatchAction> predicate) {
 
         return Result.tryCatch(() -> this.batchActionRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         BatchActionRecordDynamicSqlSupport.institutionId,
                         isEqualToWhenPresent(filterMap.getInstitutionId()))
                 .and(
                         BatchActionRecordDynamicSqlSupport.actionType,
                         SqlBuilder.isEqualToWhenPresent(
-                                filterMap.getString(Domain.BATCH_ACTION.ATTR_ACTION_TYPE)))
-                .build()
-                .execute()
+                                filterMap.getString(Domain.BATCH_ACTION.ATTR_ACTION_TYPE))))
                 .stream()
                 .map(this::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -316,7 +321,10 @@ public class BatchActionDAOImpl implements BatchActionDAO {
                     data.processorId);
 
             this.batchActionRecordMapper.updateByPrimaryKeySelective(newRecord);
-            return this.batchActionRecordMapper.selectByPrimaryKey(data.id);
+            return this.batchActionRecordMapper.selectByPrimaryKey(data.id)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.BATCH_ACTION,
+                            String.valueOf(data.id)));
         })
                 .flatMap(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -353,10 +361,8 @@ public class BatchActionDAOImpl implements BatchActionDAO {
                 }
             });
 
-            this.batchActionRecordMapper.deleteByExample()
-                    .where(BatchActionRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.batchActionRecordMapper.delete(c -> c
+                    .where(BatchActionRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.BATCH_ACTION))
@@ -365,15 +371,10 @@ public class BatchActionDAOImpl implements BatchActionDAO {
     }
 
     private Result<BatchActionRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-            final BatchActionRecord record = this.batchActionRecordMapper.selectByPrimaryKey(id);
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.batchActionRecordMapper.selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         EntityType.BATCH_ACTION,
-                        String.valueOf(id));
-            }
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     private Result<BatchAction> toDomainModelWithFailures(final BatchActionRecord record) {
@@ -431,11 +432,9 @@ public class BatchActionDAOImpl implements BatchActionDAO {
     }
 
     private Result<Collection<EntityDependency>> allIdsOfInstitution(final EntityKey institutionKey) {
-        return Result.tryCatch(() -> this.batchActionRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.batchActionRecordMapper.select(c -> c
                 .where(BatchActionRecordDynamicSqlSupport.institutionId,
-                        isEqualTo(Long.valueOf(institutionKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.valueOf(institutionKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         institutionKey,

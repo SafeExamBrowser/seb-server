@@ -10,10 +10,10 @@ package ch.ethz.seb.sebserver.webservice.servicelayer.exam.impl;
 
 import static org.mybatis.dynamic.sql.SqlBuilder.*;
 
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
+import ch.ethz.seb.sebserver.gbl.api.EntityType;
 import ch.ethz.seb.sebserver.gbl.model.PageSortOrder;
 import org.mybatis.dynamic.sql.SqlBuilder;
 import org.springframework.context.annotation.Lazy;
@@ -31,6 +31,7 @@ import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.ClientConnectionRe
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.ClientEventRecord;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.ExamDAO;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.FilterMap;
+import ch.ethz.seb.sebserver.webservice.servicelayer.dao.ResourceNotFoundException;
 
 @Lazy
 @Component
@@ -57,7 +58,7 @@ public class SEBClientEventExportTransactionHandler {
 
             final Long clientEventConnectionId = filterMap.getClientEventConnectionId();
             if (clientEventConnectionId != null) {
-                return Arrays.asList(clientEventConnectionId);
+                return List.of(clientEventConnectionId);
             }
             
             return this.clientConnectionRecordMapper
@@ -87,7 +88,7 @@ public class SEBClientEventExportTransactionHandler {
         return Result.tryCatch(() -> {
             
             return this.clientEventRecordMapper
-                    .selectByExample()
+                    .select(c -> c
 
                     .where(
                             ClientEventRecordDynamicSqlSupport.clientConnectionId,
@@ -112,15 +113,16 @@ public class SEBClientEventExportTransactionHandler {
                             SqlBuilder.isLessThanOrEqualToWhenPresent(filterMap.getClientEventServerTimeTo()))
                     .and(
                             ClientEventRecordDynamicSqlSupport.text,
-                            SqlBuilder.isLikeWhenPresent(filterMap.getClientEventText()))
-                    .build()
-                    .execute();
+                            SqlBuilder.isLikeWhenPresent(filterMap.getClientEventText())));
         });
     }
 
     @Transactional(readOnly = true)
     public Result<ClientConnectionRecord> clientConnectionById(final Long id) {
-        return Result.tryCatch(() -> this.clientConnectionRecordMapper.selectByPrimaryKey(id));
+        return Result.tryCatch(() -> this.clientConnectionRecordMapper.selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        EntityType.CLIENT_CONNECTION,
+                        String.valueOf(id))));
     }
 
     @Transactional(readOnly = true)

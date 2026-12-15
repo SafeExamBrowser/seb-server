@@ -75,10 +75,8 @@ public class ConfigurationDAOImpl implements ConfigurationDAO {
                 return Collections.emptyList();
             }
 
-            return this.configurationRecordMapper.selectByExample()
-                    .where(ConfigurationRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.configurationRecordMapper
+                    .select(c -> c.where(ConfigurationRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(ConfigurationDAOImpl::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -93,8 +91,7 @@ public class ConfigurationDAOImpl implements ConfigurationDAO {
             final Predicate<Configuration> predicate) {
 
         return Result.tryCatch(() -> this.configurationRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ConfigurationRecordDynamicSqlSupport.institutionId,
                         isEqualToWhenPresent(filterMap.getInstitutionId()))
                 .and(
@@ -105,9 +102,7 @@ public class ConfigurationDAOImpl implements ConfigurationDAO {
                         isGreaterThanOrEqualToWhenPresent(filterMap.getConfigFromTime()))
                 .and(
                         ConfigurationRecordDynamicSqlSupport.followup,
-                        isEqualToWhenPresent(filterMap.getConfigFollowup()))
-                .build()
-                .execute()
+                        isEqualToWhenPresent(filterMap.getConfigFollowup())))
                 .stream()
                 .map(ConfigurationDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -118,15 +113,13 @@ public class ConfigurationDAOImpl implements ConfigurationDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<Configuration> getFollowupConfiguration(final Long configNodeId) {
-        return Result.tryCatch(() -> this.configurationRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.configurationRecordMapper.select(c -> c
                 .where(
                         ConfigurationRecordDynamicSqlSupport.configurationNodeId,
                         isEqualTo(configNodeId))
                 .and(
                         ConfigurationRecordDynamicSqlSupport.followup,
-                        isEqualTo(BooleanUtils.toInteger(true)))
-                .build()
-                .execute()
+                        isEqualTo(BooleanUtils.toInteger(true))))
                 .stream()
                 .collect(Utils.toSingleton()))
                 .flatMap(ConfigurationDAOImpl::toDomainModel);
@@ -156,23 +149,21 @@ public class ConfigurationDAOImpl implements ConfigurationDAO {
 
             try {
 
-                ConfigurationNodeRecord node = this.configurationNodeRecordMapper.selectByPrimaryKey(templateId);
+                ConfigurationNodeRecord node = this.configurationNodeRecordMapper.selectByPrimaryKey(templateId)
+                        .orElse(null);
                 if (node == null || node.getName().startsWith(ConfigurationNodeDAO.TEMPORARY_TEMPLATE_PREFIX)) {
                     // If we have a new temporary Configuration Template Node,
                     // we skip the fix since this is not legacy data
                     return;
                 }
 
-                Long count = this.configurationRecordMapper
-                        .countByExample()
-                        .where(
+                long count = this.configurationRecordMapper
+                        .count(c -> c.where(
                                 ConfigurationRecordDynamicSqlSupport.configurationNodeId,
                                 isEqualTo(templateId))
-                        .and(ConfigurationRecordDynamicSqlSupport.version, isEqualTo("v0"))
-                        .build()
-                        .execute();
+                        .and(ConfigurationRecordDynamicSqlSupport.version, isEqualTo("v0")));
 
-                if (count != null && count > 0) {
+                if (count > 0) {
 
                     log.info("Update legacy Configuration Template data for template: {}", templateId);
 
@@ -195,17 +186,15 @@ public class ConfigurationDAOImpl implements ConfigurationDAO {
     @Transactional(readOnly = true)
     public Result<Configuration> getConfigurationLastStableVersion(final Long configNodeId) {
         return Result.tryCatch(() -> {
-            final List<ConfigurationRecord> configs = this.configurationRecordMapper.selectByExample()
+            final List<ConfigurationRecord> configs = this.configurationRecordMapper.select(c -> c
                     .where(
                             ConfigurationRecordDynamicSqlSupport.configurationNodeId,
                             isEqualTo(configNodeId))
                     .and(
                             ConfigurationRecordDynamicSqlSupport.followup,
-                            isEqualTo(BooleanUtils.toInteger(false)))
-                    .build()
-                    .execute();
+                            isEqualTo(BooleanUtils.toInteger(false))));
             configs.sort((c1, c2) -> c1.getVersionDate().compareTo(c2.getVersionDate()) * -1);
-            return configs.get(0);
+            return configs.getFirst();
         }).flatMap(ConfigurationDAOImpl::toDomainModel);
     }
 
@@ -214,7 +203,8 @@ public class ConfigurationDAOImpl implements ConfigurationDAO {
     public Result<Configuration> save(final Configuration data) {
         return Result.tryCatch(() -> {
 
-            checkInstitutionalIntegrity(data);
+            checkInstitutionalIntegrity(data)
+                    .getOrThrow();
 
             final ConfigurationRecord newRecord = new ConfigurationRecord(
                     null,
@@ -262,12 +252,15 @@ public class ConfigurationDAOImpl implements ConfigurationDAO {
                     .filter(pk -> !Objects.equals(pk, lastStableId) && !Objects.equals(pk, followupId))
                     .toList();
 
+            // nothing to clean up. NOTE: this guard is essential, an empty isIn would either throw (2.0) or
+            // render no where clause at all and delete all configurations (pre 2.0)
+            if (configurationIds.isEmpty()) {
+                return followup;
+            }
+
             // delete all Configuration's
             List<ConfigurationRecord> toDelete = this.configurationRecordMapper
-                    .selectByExample()
-                    .where(ConfigurationRecordDynamicSqlSupport.id, isIn(configurationIds))
-                    .build()
-                    .execute();
+                    .select(c -> c.where(ConfigurationRecordDynamicSqlSupport.id, isIn(configurationIds)));
 
             if (toDelete != null && !toDelete.isEmpty()) {
 
@@ -275,16 +268,11 @@ public class ConfigurationDAOImpl implements ConfigurationDAO {
 
                 // delete all ConfigurationValue's that belongs to the Configuration's to delete
                 this.configurationValueRecordMapper
-                        .deleteByExample()
-                        .where(ConfigurationValueRecordDynamicSqlSupport.configurationId, isIn(configurationIds))
-                        .build()
-                        .execute();
+                        .delete(c -> c.where(ConfigurationValueRecordDynamicSqlSupport.configurationId, isIn(configurationIds)));
 
                 // delete all Configuration's
-                this.configurationRecordMapper.deleteByExample()
-                        .where(ConfigurationRecordDynamicSqlSupport.id, isIn(configurationIds))
-                        .build()
-                        .execute();
+                this.configurationRecordMapper
+                        .delete(c -> c.where(ConfigurationRecordDynamicSqlSupport.id, isIn(configurationIds)));
             }
 
             return followup;
@@ -316,16 +304,11 @@ public class ConfigurationDAOImpl implements ConfigurationDAO {
     }
 
     private Result<ConfigurationRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-            final ConfigurationRecord record = this.configurationRecordMapper
-                    .selectByPrimaryKey(id);
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.configurationRecordMapper
+                .selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         EntityType.CONFIGURATION,
-                        String.valueOf(id));
-            }
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     static Result<Configuration> toDomainModel(final ConfigurationRecord record) {
@@ -341,7 +324,10 @@ public class ConfigurationDAOImpl implements ConfigurationDAO {
     private Result<Configuration> checkInstitutionalIntegrity(final Configuration data) {
         return Result.tryCatch(() -> {
             final ConfigurationNodeRecord r =
-                    this.configurationNodeRecordMapper.selectByPrimaryKey(data.configurationNodeId);
+                    this.configurationNodeRecordMapper.selectByPrimaryKey(data.configurationNodeId)
+                            .orElseThrow(() -> new ResourceNotFoundException(
+                                    EntityType.CONFIGURATION_NODE,
+                                    String.valueOf(data.configurationNodeId)));
             if (r.getInstitutionId().longValue() != data.institutionId.longValue()) {
                 throw new IllegalArgumentException("Institutional integrity constraint violation");
             }

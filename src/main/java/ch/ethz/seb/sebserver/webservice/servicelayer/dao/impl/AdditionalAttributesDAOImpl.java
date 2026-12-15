@@ -46,15 +46,12 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
             final Long entityId) {
 
         return Result.tryCatch(() -> this.additionalAttributeRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         AdditionalAttributeRecordDynamicSqlSupport.entityType,
                         SqlBuilder.isEqualTo(type.name()))
                 .and(
                         AdditionalAttributeRecordDynamicSqlSupport.entityId,
-                        SqlBuilder.isEqualTo(entityId))
-                .build()
-                .execute());
+                        SqlBuilder.isEqualTo(entityId))));
     }
 
     @Override
@@ -65,8 +62,7 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
             final String attributeName) {
 
         return Result.tryCatch(() -> this.additionalAttributeRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         AdditionalAttributeRecordDynamicSqlSupport.entityType,
                         SqlBuilder.isEqualTo(type.name()))
                 .and(
@@ -74,9 +70,7 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
                         SqlBuilder.isEqualTo(entityId))
                 .and(
                         AdditionalAttributeRecordDynamicSqlSupport.name,
-                        SqlBuilder.isEqualTo(attributeName))
-                .build()
-                .execute()
+                        SqlBuilder.isEqualTo(attributeName)))
                 .stream()
                 .findAny()
                 .orElseThrow(() -> new NoResourceFoundException(
@@ -91,15 +85,12 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
 
         return Result.tryCatch(() -> {
             return this.additionalAttributeRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             AdditionalAttributeRecordDynamicSqlSupport.entityType,
                             SqlBuilder.isEqualTo(type.name()))
                     .and(
                             AdditionalAttributeRecordDynamicSqlSupport.name,
-                            SqlBuilder.isEqualTo(attributeName))
-                    .build()
-                    .execute();
+                            SqlBuilder.isEqualTo(attributeName)));
         });
     }
 
@@ -150,7 +141,10 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
                         .updateByPrimaryKeySelective(rec);
 
                 return this.additionalAttributeRecordMapper
-                        .selectByPrimaryKey(rec.getId());
+                        .selectByPrimaryKey(rec.getId())
+                        .orElseThrow(() -> new NoResourceFoundException(
+                                EntityType.ADDITIONAL_ATTRIBUTES,
+                                String.valueOf(rec.getId())));
             } else {
 
                 final AdditionalAttributeRecord rec = new AdditionalAttributeRecord(
@@ -163,7 +157,10 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
                         .insert(rec);
 
                 return this.additionalAttributeRecordMapper
-                        .selectByPrimaryKey(rec.getId());
+                        .selectByPrimaryKey(rec.getId())
+                        .orElseThrow(() -> new NoResourceFoundException(
+                                EntityType.ADDITIONAL_ATTRIBUTES,
+                                String.valueOf(rec.getId())));
             }
         });
     }
@@ -179,8 +176,7 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
         try {
 
             final boolean exists = this.additionalAttributeRecordMapper
-                    .countByExample()
-                    .where(
+                    .count(c -> c.where(
                             AdditionalAttributeRecordDynamicSqlSupport.entityType,
                             SqlBuilder.isEqualTo(type.name()))
                     .and(
@@ -188,9 +184,7 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
                             SqlBuilder.isEqualTo(entityId))
                     .and(
                             AdditionalAttributeRecordDynamicSqlSupport.name,
-                            SqlBuilder.isEqualTo(name))
-                    .build()
-                    .execute() > 0;
+                            SqlBuilder.isEqualTo(name))) > 0;
 
             if (!exists) {
                 final AdditionalAttributeRecord rec = new AdditionalAttributeRecord(
@@ -230,8 +224,7 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
             }
 
             this.additionalAttributeRecordMapper
-                    .deleteByExample()
-                    .where(
+                    .delete(c -> c.where(
                             AdditionalAttributeRecordDynamicSqlSupport.entityType,
                             SqlBuilder.isEqualTo(type.name()))
                     .and(
@@ -239,9 +232,7 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
                             SqlBuilder.isEqualTo(entityId))
                     .and(
                             AdditionalAttributeRecordDynamicSqlSupport.name,
-                            SqlBuilder.isEqualTo(name))
-                    .build()
-                    .execute();
+                            SqlBuilder.isEqualTo(name)));
         } catch (final Exception e) {
             log.error("Failed to delete additional attribute: Type: {}, entity: {}, name: {}",
                     type, entityId, name, e);
@@ -259,15 +250,12 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
             }
 
             this.additionalAttributeRecordMapper
-                    .deleteByExample()
-                    .where(
+                    .delete(c -> c.where(
                             AdditionalAttributeRecordDynamicSqlSupport.entityType,
                             SqlBuilder.isEqualTo(type.name()))
                     .and(
                             AdditionalAttributeRecordDynamicSqlSupport.entityId,
-                            SqlBuilder.isEqualTo(entityId))
-                    .build()
-                    .execute();
+                            SqlBuilder.isEqualTo(entityId)));
         } catch (final Exception e) {
             log.error("Failed to delete all additional attributes for: {} cause: {}", entityId, e.getMessage());
         }

@@ -3,28 +3,28 @@ package ch.ethz.seb.sebserver.webservice.datalayer.batis.model;
 import jakarta.annotation.Generated;
 
 public class ClientGroupRecord {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source field: client_group.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.id")
     private Long id;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source field: client_group.exam_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.exam_id")
     private Long examId;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source field: client_group.name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.name")
     private String name;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source field: client_group.type")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.type")
     private String type;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source field: client_group.color")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.color")
     private String color;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source field: client_group.icon")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.icon")
     private String icon;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source field: client_group.data")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.data")
     private String data;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source Table: client_group")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source Table: client_group")
     public ClientGroupRecord(Long id, Long examId, String name, String type, String color, String icon, String data) {
         this.id = id;
         this.examId = examId;
@@ -35,48 +35,83 @@ public class ClientGroupRecord {
         this.data = data;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source field: client_group.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source Table: client_group")
+    public ClientGroupRecord() {
+        super();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.id")
     public Long getId() {
         return id;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source field: client_group.exam_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.id")
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.exam_id")
     public Long getExamId() {
         return examId;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source field: client_group.name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.exam_id")
+    public void setExamId(Long examId) {
+        this.examId = examId;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.name")
     public String getName() {
         return name;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source field: client_group.type")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.name")
+    public void setName(String name) {
+        this.name = name == null ? null : name.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.type")
     public String getType() {
         return type;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source field: client_group.color")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.type")
+    public void setType(String type) {
+        this.type = type == null ? null : type.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.color")
     public String getColor() {
         return color;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source field: client_group.icon")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.color")
+    public void setColor(String color) {
+        this.color = color == null ? null : color.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.icon")
     public String getIcon() {
         return icon;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.092+02:00", comments="Source field: client_group.data")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.icon")
+    public void setIcon(String icon) {
+        this.icon = icon == null ? null : icon.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.data")
     public String getData() {
         return data;
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table client_group
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source field: client_group.data")
+    public void setData(String data) {
+        this.data = data == null ? null : data.trim();
+    }
+
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source Table: client_group")
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append(getClass().getSimpleName());
@@ -93,13 +128,8 @@ public class ClientGroupRecord {
         return sb.toString();
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table client_group
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source Table: client_group")
     public boolean equals(Object that) {
         if (this == that) {
             return true;
@@ -120,13 +150,8 @@ public class ClientGroupRecord {
             && (this.getData() == null ? other.getData() == null : this.getData().equals(other.getData()));
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table client_group
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8457827+01:00", comments="Source Table: client_group")
     public int hashCode() {
         final int prime = 31;
         int result = 1;

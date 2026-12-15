@@ -8,7 +8,7 @@
 
 package ch.ethz.seb.sebserver.webservice.datalayer.batis;
 
-import static org.mybatis.dynamic.sql.SqlBuilder.equalTo;
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
 
 import java.util.Collection;
 
@@ -18,7 +18,6 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.ResultType;
 import org.apache.ibatis.annotations.SelectProvider;
 import org.apache.ibatis.type.JdbcType;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
 import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
@@ -52,8 +51,7 @@ public interface ClientEventExtensionMapper {
     Collection<ConnectionEventJoinRecord> selectMany(SelectStatementProvider select);
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<Collection<ConnectionEventJoinRecord>>>.JoinSpecificationFinisher selectByExample() {
-        return SelectDSL.selectWithMapper(
-                this::selectMany,
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectMany),
 
                 ClientEventRecordDynamicSqlSupport.id,
                 ClientEventRecordDynamicSqlSupport.clientConnectionId.as("connection_id"),
@@ -72,48 +70,14 @@ public interface ClientEventExtensionMapper {
                 .join(ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord)
                 .on(
                         ClientEventRecordDynamicSqlSupport.clientEventRecord.clientConnectionId,
-                        equalTo(ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord.id));
+                        isEqualTo(ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord.id));
     }
 
-    final class ConnectionEventJoinRecord {
+    record ConnectionEventJoinRecord(
+            Long id, Long connection_id, Integer type, Long client_time, Long server_time,
+            Double numeric_value, String text, Long institution_id, Long exam_id,
+            String exam_user_session_identifier) {
 
-        public final Long id;
-        public final Long connection_id;
-        public final Integer type;
-        public final Long client_time;
-        public final Long server_time;
-        public final Double numeric_value;
-        public final String text;
-
-        public final Long institution_id;
-        public final Long exam_id;
-        public final String exam_user_session_identifier;
-
-        protected ConnectionEventJoinRecord(
-                final Long id,
-                final Long connection_id,
-                final Integer type,
-                final Long client_time,
-                final Long server_time,
-                final Double numeric_value,
-                final String text,
-
-                final Long institution_id,
-                final Long exam_id,
-                final String exam_user_session_identifier) {
-
-            this.id = id;
-            this.connection_id = connection_id;
-            this.type = type;
-            this.client_time = client_time;
-            this.server_time = server_time;
-            this.numeric_value = numeric_value;
-            this.text = text;
-
-            this.institution_id = institution_id;
-            this.exam_id = exam_id;
-            this.exam_user_session_identifier = exam_user_session_identifier;
-        }
     }
 
 }

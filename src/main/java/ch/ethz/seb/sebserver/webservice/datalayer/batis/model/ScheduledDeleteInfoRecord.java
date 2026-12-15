@@ -3,25 +3,25 @@ package ch.ethz.seb.sebserver.webservice.datalayer.batis.model;
 import jakarta.annotation.Generated;
 
 public class ScheduledDeleteInfoRecord {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.098+02:00", comments="Source field: scheduled_delete_info.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8517853+01:00", comments="Source field: scheduled_delete_info.id")
     private Long id;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.098+02:00", comments="Source field: scheduled_delete_info.scheduled_delete_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8517853+01:00", comments="Source field: scheduled_delete_info.scheduled_delete_id")
     private Long scheduledDeleteId;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.098+02:00", comments="Source field: scheduled_delete_info.state")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source field: scheduled_delete_info.state")
     private String state;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.098+02:00", comments="Source field: scheduled_delete_info.exam_uuid")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source field: scheduled_delete_info.exam_uuid")
     private String examUuid;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.098+02:00", comments="Source field: scheduled_delete_info.deletion_info")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source field: scheduled_delete_info.deletion_info")
     private String deletionInfo;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.098+02:00", comments="Source field: scheduled_delete_info.error_info")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source field: scheduled_delete_info.error_info")
     private String errorInfo;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.098+02:00", comments="Source Table: scheduled_delete_info")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8517853+01:00", comments="Source Table: scheduled_delete_info")
     public ScheduledDeleteInfoRecord(Long id, Long scheduledDeleteId, String state, String examUuid, String deletionInfo, String errorInfo) {
         this.id = id;
         this.scheduledDeleteId = scheduledDeleteId;
@@ -31,43 +31,73 @@ public class ScheduledDeleteInfoRecord {
         this.errorInfo = errorInfo;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.098+02:00", comments="Source field: scheduled_delete_info.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8517853+01:00", comments="Source Table: scheduled_delete_info")
+    public ScheduledDeleteInfoRecord() {
+        super();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8517853+01:00", comments="Source field: scheduled_delete_info.id")
     public Long getId() {
         return id;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.098+02:00", comments="Source field: scheduled_delete_info.scheduled_delete_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8517853+01:00", comments="Source field: scheduled_delete_info.id")
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8517853+01:00", comments="Source field: scheduled_delete_info.scheduled_delete_id")
     public Long getScheduledDeleteId() {
         return scheduledDeleteId;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.098+02:00", comments="Source field: scheduled_delete_info.state")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source field: scheduled_delete_info.scheduled_delete_id")
+    public void setScheduledDeleteId(Long scheduledDeleteId) {
+        this.scheduledDeleteId = scheduledDeleteId;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source field: scheduled_delete_info.state")
     public String getState() {
         return state;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.098+02:00", comments="Source field: scheduled_delete_info.exam_uuid")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source field: scheduled_delete_info.state")
+    public void setState(String state) {
+        this.state = state == null ? null : state.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source field: scheduled_delete_info.exam_uuid")
     public String getExamUuid() {
         return examUuid;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.098+02:00", comments="Source field: scheduled_delete_info.deletion_info")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source field: scheduled_delete_info.exam_uuid")
+    public void setExamUuid(String examUuid) {
+        this.examUuid = examUuid == null ? null : examUuid.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source field: scheduled_delete_info.deletion_info")
     public String getDeletionInfo() {
         return deletionInfo;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.098+02:00", comments="Source field: scheduled_delete_info.error_info")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source field: scheduled_delete_info.deletion_info")
+    public void setDeletionInfo(String deletionInfo) {
+        this.deletionInfo = deletionInfo == null ? null : deletionInfo.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source field: scheduled_delete_info.error_info")
     public String getErrorInfo() {
         return errorInfo;
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table scheduled_delete_info
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source field: scheduled_delete_info.error_info")
+    public void setErrorInfo(String errorInfo) {
+        this.errorInfo = errorInfo == null ? null : errorInfo.trim();
+    }
+
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source Table: scheduled_delete_info")
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append(getClass().getSimpleName());
@@ -83,13 +113,8 @@ public class ScheduledDeleteInfoRecord {
         return sb.toString();
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table scheduled_delete_info
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source Table: scheduled_delete_info")
     public boolean equals(Object that) {
         if (this == that) {
             return true;
@@ -109,13 +134,8 @@ public class ScheduledDeleteInfoRecord {
             && (this.getErrorInfo() == null ? other.getErrorInfo() == null : this.getErrorInfo().equals(other.getErrorInfo()));
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table scheduled_delete_info
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8527846+01:00", comments="Source Table: scheduled_delete_info")
     public int hashCode() {
         final int prime = 31;
         int result = 1;

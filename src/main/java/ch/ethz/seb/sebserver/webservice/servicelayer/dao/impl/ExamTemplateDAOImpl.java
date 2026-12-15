@@ -23,9 +23,7 @@ import ch.ethz.seb.sebserver.webservice.servicelayer.dao.*;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
+import org.mybatis.dynamic.sql.dsl.SelectDSL;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -33,7 +31,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonMappingException;
 
 import ch.ethz.seb.sebserver.gbl.Constants;
 import ch.ethz.seb.sebserver.gbl.api.APIMessage.FieldValidationException;
@@ -89,15 +86,13 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
     public Result<ExamTemplate> getInstitutionalDefault(final Long institutionId) {
         return Result.tryCatch(() -> {
 
-            final List<ExamTemplateRecord> defaults = this.examTemplateRecordMapper.selectByExample()
+            final List<ExamTemplateRecord> defaults = this.examTemplateRecordMapper.select(c -> c
                     .where(
                             ExamTemplateRecordDynamicSqlSupport.institutionId,
                             isEqualTo(institutionId))
                     .and(
                             ExamTemplateRecordDynamicSqlSupport.institutionalDefault,
-                            isNotEqualTo(0))
-                    .build()
-                    .execute();
+                            isNotEqualTo(0)));
 
             if (defaults == null || defaults.isEmpty()) {
                 throw new ResourceNotFoundException(EntityType.EXAM_TEMPLATE, String.valueOf(institutionId));
@@ -111,15 +106,13 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<Collection<ExamTemplate>> getAllForLMSIntegration(final Long institutionId) {
-        return Result.tryCatch(() -> this.examTemplateRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.examTemplateRecordMapper.select(c -> c
                 .where(
                         ExamTemplateRecordDynamicSqlSupport.institutionId,
                         isEqualTo(institutionId))
                 .and(
                         lmsIntegration,
-                        isNotEqualTo(0))
-                .build()
-                .execute()
+                        isNotEqualTo(0)))
                 .stream()
                 .map(this::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -135,10 +128,8 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
                 return Collections.emptyList();
             }
 
-            return this.examTemplateRecordMapper.selectByExample()
-                    .where(IndicatorRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.examTemplateRecordMapper.select(c -> c
+                    .where(ExamTemplateRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -152,20 +143,18 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
             final FilterMap filterMap,
             final Predicate<ExamTemplate> predicate) {
 
-        return Result.tryCatch(() -> {
+        return Result.tryCatch(() -> this.examTemplateRecordMapper.select(c -> {
 
-            QueryExpressionDSL<MyBatis3SelectModelAdapter<List<ExamTemplateRecord>>>.QueryExpressionWhereBuilder whereClause =
+            SelectDSL.QueryExpressionWhereBuilder whereClause =
                     (filterMap.getBoolean(FilterMap.ATTR_ADD_INSITUTION_JOIN))
-                            ? this.examTemplateRecordMapper
-                                    .selectByExample()
+                            ? c
                                     .join(InstitutionRecordDynamicSqlSupport.institutionRecord)
                                     .on(InstitutionRecordDynamicSqlSupport.id,
-                                            SqlBuilder.equalTo(ExamTemplateRecordDynamicSqlSupport.institutionId))
+                                            SqlBuilder.isEqualTo(ExamTemplateRecordDynamicSqlSupport.institutionId))
                                     .where(
                                             ExamTemplateRecordDynamicSqlSupport.institutionId,
                                             isEqualToWhenPresent(filterMap.getInstitutionId()))
-                            : this.examTemplateRecordMapper
-                                    .selectByExample()
+                            : c
                                     .where(
                                             ExamTemplateRecordDynamicSqlSupport.institutionId,
                                             isEqualToWhenPresent(filterMap.getInstitutionId()));
@@ -186,7 +175,7 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
                         whereClause = whereClause
                                 .and(
                                         ExamTemplateRecordDynamicSqlSupport.examType,
-                                        isIn(examTypes));
+                                        isInWhenPresent(examTypes));
                     }
 
                 } else {
@@ -209,15 +198,13 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
             return whereClause
                     .and(
                             ExamTemplateRecordDynamicSqlSupport.name,
-                            isLikeWhenPresent(filterMap.getExamTemplateName()))
-                    .build()
-                    .execute()
-                    .stream()
-                    .map(this::toDomainModel)
-                    .flatMap(DAOLoggingSupport::logAndSkipOnError)
-                    .filter(predicate)
-                    .collect(Collectors.toList());
-        });
+                            isLikeWhenPresent(filterMap.getExamTemplateName()));
+        })
+                .stream()
+                .map(this::toDomainModel)
+                .flatMap(DAOLoggingSupport::logAndSkipOnError)
+                .filter(predicate)
+                .collect(Collectors.toList()));
     }
 
     @Override
@@ -249,10 +236,17 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
 
             final Collection<IndicatorTemplate> indicatorTemplates = data.getIndicatorTemplates();
             if (indicatorTemplates != null && !indicatorTemplates.isEmpty()) {
-                indicatorTemplates.forEach( t -> {
-                    createNewIndicatorTemplate(new IndicatorTemplate(null, newRecord.getId(), t.name, t.type, t.defaultColor, t.defaultIcon, t.tags, t.thresholds))
-                            .onError(error -> log.error("Failed to create new IndicatorTemplate: {t}", error));
-                });
+                indicatorTemplates.forEach( t -> createNewIndicatorTemplate(new IndicatorTemplate(
+                        null,
+                        newRecord.getId(),
+                        t.name,
+                        t.type,
+                        t.defaultColor,
+                        t.defaultIcon,
+                        t.tags,
+                        t.thresholds)
+                )
+                        .onError(error -> log.error("Failed to create new IndicatorTemplate: {t}", error)));
             }
             
             return newRecord;
@@ -266,6 +260,10 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
     public Result<ExamTemplate> save(final ExamTemplate data) {
         return Result.tryCatch(() -> {
 
+            if (data.id == null) {
+                throw new IllegalArgumentException("ExamTemplate.id is null");
+            }
+
             checkUniqueName(data);
             checkUniqueDefault(data);
 
@@ -273,18 +271,16 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
                     ? StringUtils.join(data.supporter, Constants.LIST_SEPARATOR_CHAR)
                     : null;
 
-            UpdateDSL.updateWithMapper(examTemplateRecordMapper::update, examTemplateRecord)
+            examTemplateRecordMapper.update(c -> c
                 .set(configurationTemplateId).equalToWhenPresent(data.configTemplateId)
-                .set(name).equalTo(data.name)
-                .set(description).equalTo(data.description)
+                .set(name).equalToOrNull(data.name)
+                .set(description).equalToOrNull(data.description)
                 .set(examType).equalToWhenPresent((data.examType != null) ? data.examType.name() : null)
-                .set(ExamTemplateRecordDynamicSqlSupport.supporter).equalTo(supporter)
+                .set(ExamTemplateRecordDynamicSqlSupport.supporter).equalToOrNull(supporter)
                 .set(institutionalDefault).equalTo(BooleanUtils.toInteger(data.institutionalDefault))
                 .set(lmsIntegration).equalTo(BooleanUtils.toInteger(data.lmsIntegration))
                 .set(clientConfigurationId).equalToWhenPresent(data.clientConfigurationId)
-                .where(id, isEqualTo(data.id))
-                .build()
-                .execute();
+                .where(id, isEqualTo(data.id)));
 
             if (!data.examAttributes.isEmpty()) {
                 data.examAttributes.forEach((key, value) -> this.additionalAttributesDAO.saveAdditionalAttribute(
@@ -498,7 +494,7 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
                 return Collections.emptyList();
             }
 
-            // notify exam deletion listener about following deletion, to cleanup stuff before deletion
+            // notify exam deletion listener about following deletion, to clean up stuff before deletion
             this.applicationEventPublisher.publishEvent(new ExamTemplateDeletionEvent(ids));
 
             ids.forEach(id -> {
@@ -514,10 +510,8 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
             // delete all additional attributes
             ids.forEach(id -> this.additionalAttributesDAO.deleteAll(EntityType.EXAM_TEMPLATE, id));
 
-            this.examTemplateRecordMapper.deleteByExample()
-                    .where(ExamTemplateRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.examTemplateRecordMapper.delete(c -> c
+                    .where(ExamTemplateRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.EXAM_TEMPLATE))
@@ -533,16 +527,15 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
 
             int count = 1;
             Long number = null;
-            String newName = String.format(COPY_NAME_TEMPLATE, sourceExamTemplate.name, String.valueOf(Utils.getSecondsNow()));
+            String newName = String.format(COPY_NAME_TEMPLATE, sourceExamTemplate.name, Utils.getSecondsNow());
 
             while (number == null || number > 0 ) {
                 newName = String.format(COPY_NAME_TEMPLATE, sourceExamTemplate.name, count > 1 ? " " + count : "");
-                number = this.examTemplateRecordMapper.countByExample()
+                final String nameToCheck = newName;
+                number = this.examTemplateRecordMapper.count(c -> c
                         .where(
                                 ExamTemplateRecordDynamicSqlSupport.name,
-                                isEqualTo(newName))
-                        .build()
-                        .execute();
+                                isEqualTo(nameToCheck)));
                 count++;
             }
 
@@ -550,7 +543,7 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
 
         } catch (Exception e) {
             log.error("Failed to find valid copy name for Exam Template: {}, cause: {}, now use timestamp", sourceExamTemplate.name, e.getMessage());
-            return String.format(COPY_NAME_TEMPLATE, sourceExamTemplate.name, String.valueOf(Utils.getSecondsNow()));
+            return String.format(COPY_NAME_TEMPLATE, sourceExamTemplate.name, Utils.getSecondsNow());
         }
     }
 
@@ -559,14 +552,12 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
     public boolean hasAnyExamTemplateWithConfigTemplate(final Long configTemplateId) {
         try {
 
-            Long execute = this.examTemplateRecordMapper.countByExample()
+            long execute = this.examTemplateRecordMapper.count(c -> c
                     .where(
                             configurationTemplateId,
-                            isEqualTo(configTemplateId))
-                    .build()
-                    .execute();
+                            isEqualTo(configTemplateId)));
 
-            return execute != null && execute > 0;
+            return execute > 0;
 
         } catch (Exception e) {
             log.error(
@@ -590,17 +581,10 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
     }
 
     private Result<ExamTemplateRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-
-            final ExamTemplateRecord record = this.examTemplateRecordMapper.selectByPrimaryKey(id);
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.examTemplateRecordMapper.selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         entityType(),
-                        String.valueOf(id));
-            }
-
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     private Result<ExamTemplate> toDomainModel(final ExamTemplateRecord record) {
@@ -640,15 +624,12 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
     }
 
     private void checkUniqueName(final ExamTemplate examTemplate) {
-        final Long count = this.examTemplateRecordMapper
-                .countByExample()
-                .where(ExamTemplateRecordDynamicSqlSupport.name, isEqualTo(examTemplate.name))
-                .and(ExamTemplateRecordDynamicSqlSupport.institutionId, isEqualTo(examTemplate.institutionId))
-                .and(ExamTemplateRecordDynamicSqlSupport.id, isNotEqualToWhenPresent(examTemplate.id))
-                .build()
-                .execute();
+        final long count = this.examTemplateRecordMapper
+                .count(c -> c.where(ExamTemplateRecordDynamicSqlSupport.name, isEqualTo(examTemplate.name))
+                        .and(ExamTemplateRecordDynamicSqlSupport.institutionId, isEqualTo(examTemplate.institutionId))
+                        .and(ExamTemplateRecordDynamicSqlSupport.id, isNotEqualToWhenPresent(examTemplate.id)));
 
-        if (count != null && count > 0) {
+        if (count > 0) {
             throw new FieldValidationException(
                     "name",
                     "examTemplate:name:exists");
@@ -659,15 +640,13 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
         if (data.institutionalDefault) {
             try {
 
-                this.examTemplateRecordMapper.selectByExample()
+                this.examTemplateRecordMapper.select(c -> c
                         .where(
                                 ExamTemplateRecordDynamicSqlSupport.institutionId,
                                 isEqualTo(data.institutionId))
                         .and(
                                 ExamTemplateRecordDynamicSqlSupport.institutionalDefault,
-                                isNotEqualTo(0))
-                        .build()
-                        .execute()
+                                isNotEqualTo(0)))
                         .forEach(this::resetDefault);
 
             } catch (final Exception e) {
@@ -679,11 +658,9 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
     private void resetDefault(final ExamTemplateRecord record) {
         try {
 
-            UpdateDSL.updateWithMapper(examTemplateRecordMapper::update, examTemplateRecord)
+            examTemplateRecordMapper.update(c -> c
                     .set(institutionalDefault).equalTo(0)
-                    .where(id, isEqualTo(record::getId))
-                    .build()
-                    .execute();
+                    .where(id, isEqualTo(record::getId)));
 
         } catch (final Exception e) {
             log.error("Failed to reset institutional default for exam template: {}", record, e);
@@ -736,11 +713,9 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
     }
 
     private Result<Collection<EntityDependency>> allIdsOfInstitution(final EntityKey institutionKey) {
-        return Result.tryCatch(() -> this.examTemplateRecordMapper.selectByExample()
+        return Result.tryCatch(() -> this.examTemplateRecordMapper.select(c -> c
                 .where(ExamTemplateRecordDynamicSqlSupport.institutionId,
-                        isEqualTo(Long.valueOf(institutionKey.modelId)))
-                .build()
-                .execute()
+                        isEqualTo(Long.valueOf(institutionKey.modelId))))
                 .stream()
                 .map(rec -> new EntityDependency(
                         institutionKey,
@@ -751,10 +726,13 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
     }
 
     private Collection<IndicatorTemplate> extractIndicatorTemplates(final Long examTemplatePK)
-            throws JsonProcessingException, JsonMappingException {
+            throws JsonProcessingException {
 
         final ExamTemplateRecord examTemplateRec = this.examTemplateRecordMapper
-                .selectByPrimaryKey(examTemplatePK);
+                .selectByPrimaryKey(examTemplatePK)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        EntityType.EXAM_TEMPLATE,
+                        String.valueOf(examTemplatePK)));
         final String indicatorTemplatesJSON = examTemplateRec.getIndicatorTemplates();
         return (StringUtils.isNotBlank(indicatorTemplatesJSON))
                 ? this.jsonMapper.readValue(
@@ -771,11 +749,9 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
                 ? StringUtils.EMPTY
                 : this.jsonMapper.writeValueAsString(newIndicators);
 
-        UpdateDSL.updateWithMapper(examTemplateRecordMapper::update, examTemplateRecord)
+        examTemplateRecordMapper.update(c -> c
                 .set(indicatorTemplates).equalTo(newIndicatorTemplatesJSON)
-                .where(id, isEqualTo(examTemplatePK))
-                .build()
-                .execute();
+                .where(id, isEqualTo(examTemplatePK)));
     }
 
     private void storeClientGroupTemplates(final Long examTemplateId, final List<ClientGroupTemplate> newClientGroups)
@@ -794,7 +770,7 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
     }
 
     private Collection<ClientGroupTemplate> loadClientGroupTemplates(final Long examTemplatePK)
-            throws JsonProcessingException, JsonMappingException {
+            throws JsonProcessingException {
 
         final String clientGroupTemplatesJSON = this.additionalAttributesDAO
                 .getAdditionalAttribute(

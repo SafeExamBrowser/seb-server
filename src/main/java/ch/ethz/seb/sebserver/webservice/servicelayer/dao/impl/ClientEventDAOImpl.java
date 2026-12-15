@@ -83,11 +83,11 @@ public class ClientEventDAOImpl implements ClientEventDAO {
             final Predicate<ClientEvent> predicate) {
 
         return Result.tryCatch(() -> this.clientEventRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .leftJoin(ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord)
                 .on(
                         ClientConnectionRecordDynamicSqlSupport.id,
-                        equalTo(ClientEventRecordDynamicSqlSupport.clientConnectionId))
+                        isEqualTo(ClientEventRecordDynamicSqlSupport.clientConnectionId))
                 .where(
                         ClientConnectionRecordDynamicSqlSupport.institutionId,
                         isEqualToWhenPresent(filterMap.getInstitutionId()))
@@ -120,9 +120,7 @@ public class ClientEventDAOImpl implements ClientEventDAO {
                         SqlBuilder.isLessThanOrEqualToWhenPresent(filterMap.getClientEventServerTimeTo()))
                 .and(
                         ClientEventRecordDynamicSqlSupport.text,
-                        SqlBuilder.isLikeWhenPresent(filterMap.getClientEventText()))
-                .build()
-                .execute()
+                        SqlBuilder.isLikeWhenPresent(filterMap.getClientEventText())))
                 .stream()
                 .map(ClientEventDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -188,10 +186,8 @@ public class ClientEventDAOImpl implements ClientEventDAO {
                 return Collections.emptyList();
             }
 
-            return this.clientEventRecordMapper.selectByExample()
-                    .where(ClientEventRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.clientEventRecordMapper
+                    .select(c -> c.where(ClientEventRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(ClientEventDAOImpl::toDomainModel)
                     .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -203,7 +199,10 @@ public class ClientEventDAOImpl implements ClientEventDAO {
     @Transactional(readOnly = true)
     public Result<ClientNotification> getPendingNotification(final Long notificationId) {
         return Result.tryCatch(() -> this.clientNotificationRecordMapper
-                .selectByPrimaryKey(notificationId))
+                .selectByPrimaryKey(notificationId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        EntityType.CLIENT_NOTIFICATION,
+                        String.valueOf(notificationId))))
                 .flatMap(ClientEventDAOImpl::toDomainModel);
     }
 
@@ -211,16 +210,14 @@ public class ClientEventDAOImpl implements ClientEventDAO {
     @Transactional(readOnly = true)
     public Result<Set<EntityKey>> getNotificationIdsForExam(final Long examId) {
         return Result.tryCatch(() -> this.clientNotificationRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .leftJoin(ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord)
                 .on(
                         ClientConnectionRecordDynamicSqlSupport.id,
-                        equalTo(ClientNotificationRecordDynamicSqlSupport.clientConnectionId))
+                        isEqualTo(ClientNotificationRecordDynamicSqlSupport.clientConnectionId))
                 .where(
                         ClientConnectionRecordDynamicSqlSupport.examId,
-                        isEqualToWhenPresent(examId))
-                .build()
-                .execute()
+                        isEqualToWhenPresent(examId)))
                 .stream()
                 .map(ClientNotificationRecord::getClientConnectionId)
                 .map(id -> new EntityKey(id, EntityType.CLIENT_NOTIFICATION))
@@ -236,12 +233,9 @@ public class ClientEventDAOImpl implements ClientEventDAO {
         return Result.tryCatch(() -> {
 
             final List<ClientNotificationRecord> records = this.clientNotificationRecordMapper
-                    .selectByExample()
-                    .where(ClientNotificationRecordDynamicSqlSupport.clientConnectionId, isEqualTo(clientConnectionId))
+                    .select(c -> c.where(ClientNotificationRecordDynamicSqlSupport.clientConnectionId, isEqualTo(clientConnectionId))
                     .and(ClientNotificationRecordDynamicSqlSupport.eventType, isEqualTo(EventType.NOTIFICATION.id))
-                    .and(ClientNotificationRecordDynamicSqlSupport.value, isEqualTo(notificationValueId))
-                    .build()
-                    .execute();
+                    .and(ClientNotificationRecordDynamicSqlSupport.value, isEqualTo(notificationValueId)));
 
             if (log.isDebugEnabled()) {
                 log.debug("Found notification for clientConnectionId: {} notification: {}",
@@ -264,11 +258,8 @@ public class ClientEventDAOImpl implements ClientEventDAO {
     @Transactional(readOnly = true)
     public Result<List<ClientNotification>> getPendingNotifications(final Long clientConnectionId) {
         return Result.tryCatch(() -> this.clientNotificationRecordMapper
-                .selectByExample()
-                .where(ClientNotificationRecordDynamicSqlSupport.clientConnectionId, isEqualTo(clientConnectionId))
-                .and(ClientNotificationRecordDynamicSqlSupport.eventType, isEqualTo(EventType.NOTIFICATION.id))
-                .build()
-                .execute()
+                .select(c -> c.where(ClientNotificationRecordDynamicSqlSupport.clientConnectionId, isEqualTo(clientConnectionId))
+                .and(ClientNotificationRecordDynamicSqlSupport.eventType, isEqualTo(EventType.NOTIFICATION.id)))
                 .stream()
                 .map(ClientEventDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -277,12 +268,12 @@ public class ClientEventDAOImpl implements ClientEventDAO {
 
     @Override
     public Result<List<ClientNotification>> getPendingLockScreenNotifications(Set<Long> connectionIds) {
+        if (connectionIds == null || connectionIds.isEmpty()) {
+            return Result.of(Collections.emptyList());
+        }
         return Result.tryCatch(() -> this.clientNotificationRecordMapper
-                .selectByExample()
-                .where(ClientNotificationRecordDynamicSqlSupport.clientConnectionId, isIn(connectionIds))
-                .and(ClientNotificationRecordDynamicSqlSupport.eventType, isEqualTo(EventType.NOTIFICATION.id))
-                .build()
-                .execute()
+                .select(c -> c.where(ClientNotificationRecordDynamicSqlSupport.clientConnectionId, isIn(connectionIds))
+                .and(ClientNotificationRecordDynamicSqlSupport.eventType, isEqualTo(EventType.NOTIFICATION.id)))
                 .stream()
                 .map(ClientEventDAOImpl::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)
@@ -294,11 +285,11 @@ public class ClientEventDAOImpl implements ClientEventDAO {
     @Transactional(readOnly = true)
     public Result<Set<Long>> getClientConnectionIdsWithPendingNotification(final Long examId) {
         return Result.tryCatch(() -> this.clientNotificationRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .leftJoin(ClientConnectionRecordDynamicSqlSupport.clientConnectionRecord)
                 .on(
                         ClientConnectionRecordDynamicSqlSupport.id,
-                        equalTo(ClientNotificationRecordDynamicSqlSupport.clientConnectionId))
+                        isEqualTo(ClientNotificationRecordDynamicSqlSupport.clientConnectionId))
                 .where(
                         ClientConnectionRecordDynamicSqlSupport.examId,
                         isEqualToWhenPresent(examId))
@@ -307,9 +298,7 @@ public class ClientEventDAOImpl implements ClientEventDAO {
                         isIn(ConnectionStatus.ACTIVE.name(), ConnectionStatus.READY.name(), ConnectionStatus.CONNECTION_REQUESTED.name()))
                 .and(
                         ClientNotificationRecordDynamicSqlSupport.eventType,
-                        isEqualTo(EventType.NOTIFICATION.id))
-                .build()
-                .execute()
+                        isEqualTo(EventType.NOTIFICATION.id)))
                 .stream()
                 .map(ClientNotificationRecord::getClientConnectionId)
                 .collect(Collectors.toSet()));
@@ -334,7 +323,10 @@ public class ClientEventDAOImpl implements ClientEventDAO {
                     EventType.NOTIFICATION_CONFIRMED.id,
                     null, null, null));
 
-            return this.clientNotificationRecordMapper.selectByPrimaryKey(pk);
+            return this.clientNotificationRecordMapper.selectByPrimaryKey(pk)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.CLIENT_NOTIFICATION,
+                            String.valueOf(pk)));
         })
                 .flatMap(ClientEventDAOImpl::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -408,10 +400,7 @@ public class ClientEventDAOImpl implements ClientEventDAO {
                     .collect(Collectors.toList());
 
             this.clientEventRecordMapper
-                    .deleteByExample()
-                    .where(ClientEventRecordDynamicSqlSupport.id, isIn(pks))
-                    .build()
-                    .execute();
+                    .delete(c -> c.where(ClientEventRecordDynamicSqlSupport.id, isIn(pks)));
 
             return pks
                     .stream()
@@ -440,10 +429,7 @@ public class ClientEventDAOImpl implements ClientEventDAO {
             }
 
             this.clientNotificationRecordMapper
-                    .deleteByExample()
-                    .where(ClientNotificationRecordDynamicSqlSupport.id, isIn(pks))
-                    .build()
-                    .execute();
+                    .delete(c -> c.where(ClientNotificationRecordDynamicSqlSupport.id, isIn(pks)));
 
             return pks
                     .stream()
@@ -453,17 +439,10 @@ public class ClientEventDAOImpl implements ClientEventDAO {
     }
 
     private Result<ClientEventRecord> recordById(final Long id) {
-        return Result.tryCatch(() -> {
-
-            final ClientEventRecord record = this.clientEventRecordMapper.selectByPrimaryKey(id);
-            if (record == null) {
-                throw new ResourceNotFoundException(
+        return Result.tryCatch(() -> this.clientEventRecordMapper.selectByPrimaryKey(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
                         entityType(),
-                        String.valueOf(id));
-            }
-
-            return record;
-        });
+                        String.valueOf(id))));
     }
 
     private static Result<ClientEvent> toDomainModel(final ClientEventRecord record) {
@@ -504,16 +483,16 @@ public class ClientEventDAOImpl implements ClientEventDAO {
 
     private static Result<ExtendedClientEvent> toDomainModelExtended(final ConnectionEventJoinRecord record) {
         return Result.tryCatch(() -> new ExtendedClientEvent(
-                record.institution_id,
-                record.exam_id,
-                record.exam_user_session_identifier,
-                record.id,
-                record.connection_id,
-                (record.type != null) ? EventType.byId(record.type) : EventType.UNKNOWN,
-                record.client_time,
-                record.server_time,
-                record.numeric_value,
-                record.text));
+                record.institution_id(),
+                record.exam_id(),
+                record.exam_user_session_identifier(),
+                record.id(),
+                record.connection_id(),
+                (record.type() != null) ? EventType.byId(record.type()) : EventType.UNKNOWN,
+                record.client_time(),
+                record.server_time(),
+                record.numeric_value(),
+                record.text()));
     }
 
 }

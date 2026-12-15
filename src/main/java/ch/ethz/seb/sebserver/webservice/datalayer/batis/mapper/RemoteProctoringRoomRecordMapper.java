@@ -1,212 +1,192 @@
 package ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper;
 
 import static ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.RemoteProctoringRoomRecordDynamicSqlSupport.*;
-import static org.mybatis.dynamic.sql.SqlBuilder.*;
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
 
+import ch.ethz.seb.sebserver.webservice.datalayer.batis.MyBatis3SelectModelAdapter;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.RemoteProctoringRoomRecord;
-import java.util.List;
 import jakarta.annotation.Generated;
+import java.util.List;
+import java.util.Optional;
 import org.apache.ibatis.annotations.Arg;
 import org.apache.ibatis.annotations.ConstructorArgs;
-import org.apache.ibatis.annotations.DeleteProvider;
 import org.apache.ibatis.annotations.InsertProvider;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.ResultMap;
+import org.apache.ibatis.annotations.Results;
 import org.apache.ibatis.annotations.SelectKey;
 import org.apache.ibatis.annotations.SelectProvider;
-import org.apache.ibatis.annotations.UpdateProvider;
 import org.apache.ibatis.type.JdbcType;
-import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.delete.DeleteDSL;
-import org.mybatis.dynamic.sql.delete.MyBatis3DeleteModelAdapter;
-import org.mybatis.dynamic.sql.delete.render.DeleteStatementProvider;
+import org.mybatis.dynamic.sql.BasicColumn;
+import org.mybatis.dynamic.sql.dsl.CountDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.DeleteDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.SelectDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.UpdateDSL;
+import org.mybatis.dynamic.sql.dsl.UpdateDSLCompleter;
 import org.mybatis.dynamic.sql.insert.render.InsertStatementProvider;
-import org.mybatis.dynamic.sql.render.RenderingStrategy;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
-import org.mybatis.dynamic.sql.update.MyBatis3UpdateModelAdapter;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
-import org.mybatis.dynamic.sql.update.render.UpdateStatementProvider;
 import org.mybatis.dynamic.sql.util.SqlProviderAdapter;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonCountMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonDeleteMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonUpdateMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.MyBatis3Utils;
 
 @Mapper
-public interface RemoteProctoringRoomRecordMapper {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source Table: remote_proctoring_room")
-    @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    long count(SelectStatementProvider selectStatement);
+public interface RemoteProctoringRoomRecordMapper extends CommonCountMapper, CommonDeleteMapper, CommonUpdateMapper {
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8152155+01:00", comments="Source Table: remote_proctoring_room")
+    BasicColumn[] selectList = BasicColumn.columnList(id, examId, name, size, subject, townhallRoom, breakOutConnections, joinKey, roomData);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source Table: remote_proctoring_room")
-    @DeleteProvider(type=SqlProviderAdapter.class, method="delete")
-    int delete(DeleteStatementProvider deleteStatement);
-
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source Table: remote_proctoring_room")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8152155+01:00", comments="Source Table: remote_proctoring_room")
     @InsertProvider(type=SqlProviderAdapter.class, method="insert")
-    @SelectKey(statement="SELECT LAST_INSERT_ID()", keyProperty="record.id", before=false, resultType=Long.class)
+    @SelectKey(statement="SELECT LAST_INSERT_ID()", keyProperty="row.id", before=false, resultType=Long.class)
     int insert(InsertStatementProvider<RemoteProctoringRoomRecord> insertStatement);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source Table: remote_proctoring_room")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8152155+01:00", comments="Source Table: remote_proctoring_room")
     @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    @ConstructorArgs({
-        @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true),
-        @Arg(column="exam_id", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="name", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="size", javaType=Integer.class, jdbcType=JdbcType.INTEGER),
-        @Arg(column="subject", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="townhall_room", javaType=Integer.class, jdbcType=JdbcType.INTEGER),
-        @Arg(column="break_out_connections", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="join_key", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="room_data", javaType=String.class, jdbcType=JdbcType.VARCHAR)
-    })
-    RemoteProctoringRoomRecord selectOne(SelectStatementProvider selectStatement);
-
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source Table: remote_proctoring_room")
-    @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    @ConstructorArgs({
-        @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true),
-        @Arg(column="exam_id", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="name", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="size", javaType=Integer.class, jdbcType=JdbcType.INTEGER),
-        @Arg(column="subject", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="townhall_room", javaType=Integer.class, jdbcType=JdbcType.INTEGER),
-        @Arg(column="break_out_connections", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="join_key", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="room_data", javaType=String.class, jdbcType=JdbcType.VARCHAR)
-    })
+    @Results(id="RemoteProctoringRoomRecordResult")
+    @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true)
+    @Arg(column="exam_id", javaType=Long.class, jdbcType=JdbcType.BIGINT)
+    @Arg(column="name", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="size", javaType=Integer.class, jdbcType=JdbcType.INTEGER)
+    @Arg(column="subject", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="townhall_room", javaType=Integer.class, jdbcType=JdbcType.INTEGER)
+    @Arg(column="break_out_connections", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="join_key", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="room_data", javaType=String.class, jdbcType=JdbcType.VARCHAR)
     List<RemoteProctoringRoomRecord> selectMany(SelectStatementProvider selectStatement);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source Table: remote_proctoring_room")
-    @UpdateProvider(type=SqlProviderAdapter.class, method="update")
-    int update(UpdateStatementProvider updateStatement);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8152155+01:00", comments="Source Table: remote_proctoring_room")
+    @SelectProvider(type=SqlProviderAdapter.class, method="select")
+    @ResultMap("RemoteProctoringRoomRecordResult")
+    Optional<RemoteProctoringRoomRecord> selectOne(SelectStatementProvider selectStatement);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source Table: remote_proctoring_room")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<Long>> countByExample() {
-        return SelectDSL.selectWithMapper(this::count, SqlBuilder.count())
-                .from(remoteProctoringRoomRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8152155+01:00", comments="Source Table: remote_proctoring_room")
+    default long count(CountDSLCompleter completer) {
+        return MyBatis3Utils.countFrom(this::count, remoteProctoringRoomRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source Table: remote_proctoring_room")
-    default DeleteDSL<MyBatis3DeleteModelAdapter<Integer>> deleteByExample() {
-        return DeleteDSL.deleteFromWithMapper(this::delete, remoteProctoringRoomRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8152155+01:00", comments="Source Table: remote_proctoring_room")
+    default int delete(DeleteDSLCompleter completer) {
+        return MyBatis3Utils.deleteFrom(this::delete, remoteProctoringRoomRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source Table: remote_proctoring_room")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8152155+01:00", comments="Source Table: remote_proctoring_room")
     default int deleteByPrimaryKey(Long id_) {
-        return DeleteDSL.deleteFromWithMapper(this::delete, remoteProctoringRoomRecord)
-                .where(id, isEqualTo(id_))
-                .build()
-                .execute();
+        return delete(c -> 
+            c.where(id, isEqualTo(id_))
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source Table: remote_proctoring_room")
-    default int insert(RemoteProctoringRoomRecord record) {
-        return insert(SqlBuilder.insert(record)
-                .into(remoteProctoringRoomRecord)
-                .map(examId).toProperty("examId")
-                .map(name).toProperty("name")
-                .map(size).toProperty("size")
-                .map(subject).toProperty("subject")
-                .map(townhallRoom).toProperty("townhallRoom")
-                .map(breakOutConnections).toProperty("breakOutConnections")
-                .map(joinKey).toProperty("joinKey")
-                .map(roomData).toProperty("roomData")
-                .build()
-                .render(RenderingStrategy.MYBATIS3));
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8152155+01:00", comments="Source Table: remote_proctoring_room")
+    default int insert(RemoteProctoringRoomRecord row) {
+        return MyBatis3Utils.insert(this::insert, row, remoteProctoringRoomRecord, c ->
+            c.withMappedColumn(examId)
+            .withMappedColumn(name)
+            .withMappedColumn(size)
+            .withMappedColumn(subject)
+            .withMappedColumn(townhallRoom)
+            .withMappedColumn(breakOutConnections)
+            .withMappedColumn(joinKey)
+            .withMappedColumn(roomData)
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source Table: remote_proctoring_room")
-    default int insertSelective(RemoteProctoringRoomRecord record) {
-        return insert(SqlBuilder.insert(record)
-                .into(remoteProctoringRoomRecord)
-                .map(examId).toPropertyWhenPresent("examId", record::getExamId)
-                .map(name).toPropertyWhenPresent("name", record::getName)
-                .map(size).toPropertyWhenPresent("size", record::getSize)
-                .map(subject).toPropertyWhenPresent("subject", record::getSubject)
-                .map(townhallRoom).toPropertyWhenPresent("townhallRoom", record::getTownhallRoom)
-                .map(breakOutConnections).toPropertyWhenPresent("breakOutConnections", record::getBreakOutConnections)
-                .map(joinKey).toPropertyWhenPresent("joinKey", record::getJoinKey)
-                .map(roomData).toPropertyWhenPresent("roomData", record::getRoomData)
-                .build()
-                .render(RenderingStrategy.MYBATIS3));
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8152155+01:00", comments="Source Table: remote_proctoring_room")
+    default int insertSelective(RemoteProctoringRoomRecord row) {
+        return MyBatis3Utils.insert(this::insert, row, remoteProctoringRoomRecord, c ->
+            c.withMappedColumnWhenPresent(examId, row::getExamId)
+            .withMappedColumnWhenPresent(name, row::getName)
+            .withMappedColumnWhenPresent(size, row::getSize)
+            .withMappedColumnWhenPresent(subject, row::getSubject)
+            .withMappedColumnWhenPresent(townhallRoom, row::getTownhallRoom)
+            .withMappedColumnWhenPresent(breakOutConnections, row::getBreakOutConnections)
+            .withMappedColumnWhenPresent(joinKey, row::getJoinKey)
+            .withMappedColumnWhenPresent(roomData, row::getRoomData)
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: remote_proctoring_room")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<RemoteProctoringRoomRecord>>> selectByExample() {
-        return SelectDSL.selectWithMapper(this::selectMany, id, examId, name, size, subject, townhallRoom, breakOutConnections, joinKey, roomData)
-                .from(remoteProctoringRoomRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8152155+01:00", comments="Source Table: remote_proctoring_room")
+    default Optional<RemoteProctoringRoomRecord> selectOne(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectOne(this::selectOne, selectList, remoteProctoringRoomRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: remote_proctoring_room")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<RemoteProctoringRoomRecord>>> selectDistinctByExample() {
-        return SelectDSL.selectDistinctWithMapper(this::selectMany, id, examId, name, size, subject, townhallRoom, breakOutConnections, joinKey, roomData)
-                .from(remoteProctoringRoomRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source Table: remote_proctoring_room")
+    default List<RemoteProctoringRoomRecord> select(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectList(this::selectMany, selectList, remoteProctoringRoomRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: remote_proctoring_room")
-    default RemoteProctoringRoomRecord selectByPrimaryKey(Long id_) {
-        return SelectDSL.selectWithMapper(this::selectOne, id, examId, name, size, subject, townhallRoom, breakOutConnections, joinKey, roomData)
-                .from(remoteProctoringRoomRecord)
-                .where(id, isEqualTo(id_))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source Table: remote_proctoring_room")
+    default List<RemoteProctoringRoomRecord> selectDistinct(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectDistinct(this::selectMany, selectList, remoteProctoringRoomRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: remote_proctoring_room")
-    default UpdateDSL<MyBatis3UpdateModelAdapter<Integer>> updateByExample(RemoteProctoringRoomRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, remoteProctoringRoomRecord)
-                .set(examId).equalTo(record::getExamId)
-                .set(name).equalTo(record::getName)
-                .set(size).equalTo(record::getSize)
-                .set(subject).equalTo(record::getSubject)
-                .set(townhallRoom).equalTo(record::getTownhallRoom)
-                .set(breakOutConnections).equalTo(record::getBreakOutConnections)
-                .set(joinKey).equalTo(record::getJoinKey)
-                .set(roomData).equalTo(record::getRoomData);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source Table: remote_proctoring_room")
+    default Optional<RemoteProctoringRoomRecord> selectByPrimaryKey(Long id_) {
+        return selectOne(c ->
+            c.where(id, isEqualTo(id_))
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: remote_proctoring_room")
-    default UpdateDSL<MyBatis3UpdateModelAdapter<Integer>> updateByExampleSelective(RemoteProctoringRoomRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, remoteProctoringRoomRecord)
-                .set(examId).equalToWhenPresent(record::getExamId)
-                .set(name).equalToWhenPresent(record::getName)
-                .set(size).equalToWhenPresent(record::getSize)
-                .set(subject).equalToWhenPresent(record::getSubject)
-                .set(townhallRoom).equalToWhenPresent(record::getTownhallRoom)
-                .set(breakOutConnections).equalToWhenPresent(record::getBreakOutConnections)
-                .set(joinKey).equalToWhenPresent(record::getJoinKey)
-                .set(roomData).equalToWhenPresent(record::getRoomData);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source Table: remote_proctoring_room")
+    default int update(UpdateDSLCompleter completer) {
+        return MyBatis3Utils.update(this::update, remoteProctoringRoomRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: remote_proctoring_room")
-    default int updateByPrimaryKey(RemoteProctoringRoomRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, remoteProctoringRoomRecord)
-                .set(examId).equalTo(record::getExamId)
-                .set(name).equalTo(record::getName)
-                .set(size).equalTo(record::getSize)
-                .set(subject).equalTo(record::getSubject)
-                .set(townhallRoom).equalTo(record::getTownhallRoom)
-                .set(breakOutConnections).equalTo(record::getBreakOutConnections)
-                .set(joinKey).equalTo(record::getJoinKey)
-                .set(roomData).equalTo(record::getRoomData)
-                .where(id, isEqualTo(record::getId))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source Table: remote_proctoring_room")
+    static UpdateDSL updateAllColumns(RemoteProctoringRoomRecord row, UpdateDSL dsl) {
+        return dsl.set(id).equalTo(row::getId)
+                .set(examId).equalTo(row::getExamId)
+                .set(name).equalTo(row::getName)
+                .set(size).equalTo(row::getSize)
+                .set(subject).equalTo(row::getSubject)
+                .set(townhallRoom).equalTo(row::getTownhallRoom)
+                .set(breakOutConnections).equalTo(row::getBreakOutConnections)
+                .set(joinKey).equalTo(row::getJoinKey)
+                .set(roomData).equalTo(row::getRoomData);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.059+02:00", comments="Source Table: remote_proctoring_room")
-    default int updateByPrimaryKeySelective(RemoteProctoringRoomRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, remoteProctoringRoomRecord)
-                .set(examId).equalToWhenPresent(record::getExamId)
-                .set(name).equalToWhenPresent(record::getName)
-                .set(size).equalToWhenPresent(record::getSize)
-                .set(subject).equalToWhenPresent(record::getSubject)
-                .set(townhallRoom).equalToWhenPresent(record::getTownhallRoom)
-                .set(breakOutConnections).equalToWhenPresent(record::getBreakOutConnections)
-                .set(joinKey).equalToWhenPresent(record::getJoinKey)
-                .set(roomData).equalToWhenPresent(record::getRoomData)
-                .where(id, isEqualTo(record::getId))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source Table: remote_proctoring_room")
+    static UpdateDSL updateSelectiveColumns(RemoteProctoringRoomRecord row, UpdateDSL dsl) {
+        return dsl.set(id).equalToWhenPresent(row::getId)
+                .set(examId).equalToWhenPresent(row::getExamId)
+                .set(name).equalToWhenPresent(row::getName)
+                .set(size).equalToWhenPresent(row::getSize)
+                .set(subject).equalToWhenPresent(row::getSubject)
+                .set(townhallRoom).equalToWhenPresent(row::getTownhallRoom)
+                .set(breakOutConnections).equalToWhenPresent(row::getBreakOutConnections)
+                .set(joinKey).equalToWhenPresent(row::getJoinKey)
+                .set(roomData).equalToWhenPresent(row::getRoomData);
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source Table: remote_proctoring_room")
+    default int updateByPrimaryKey(RemoteProctoringRoomRecord row) {
+        return update(c ->
+            c.set(examId).equalTo(row::getExamId)
+            .set(name).equalTo(row::getName)
+            .set(size).equalTo(row::getSize)
+            .set(subject).equalTo(row::getSubject)
+            .set(townhallRoom).equalTo(row::getTownhallRoom)
+            .set(breakOutConnections).equalTo(row::getBreakOutConnections)
+            .set(joinKey).equalTo(row::getJoinKey)
+            .set(roomData).equalTo(row::getRoomData)
+            .where(id, isEqualTo(row::getId))
+        );
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8162149+01:00", comments="Source Table: remote_proctoring_room")
+    default int updateByPrimaryKeySelective(RemoteProctoringRoomRecord row) {
+        return update(c ->
+            c.set(examId).equalToWhenPresent(row::getExamId)
+            .set(name).equalToWhenPresent(row::getName)
+            .set(size).equalToWhenPresent(row::getSize)
+            .set(subject).equalToWhenPresent(row::getSubject)
+            .set(townhallRoom).equalToWhenPresent(row::getTownhallRoom)
+            .set(breakOutConnections).equalToWhenPresent(row::getBreakOutConnections)
+            .set(joinKey).equalToWhenPresent(row::getJoinKey)
+            .set(roomData).equalToWhenPresent(row::getRoomData)
+            .where(id, isEqualTo(row::getId))
+        );
     }
 
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator",comments="Source Table: exam")
@@ -214,8 +194,8 @@ public interface RemoteProctoringRoomRecordMapper {
     @ConstructorArgs({@Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true)})
     List<Long> selectIds(SelectStatementProvider select);
 
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<Long>>> selectIdsByExample() {
-        return SelectDSL.selectDistinctWithMapper(this::selectIds, id)
+    default org.mybatis.dynamic.sql.select.QueryExpressionDSL<MyBatis3SelectModelAdapter<List<Long>>> selectIdsByExample() {
+        return SelectDSL.selectDistinct(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectIds), id)
                         .from(remoteProctoringRoomRecord);
     }
 }

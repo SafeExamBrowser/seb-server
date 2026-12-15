@@ -299,15 +299,12 @@ public class DistributedIndicatorValueService {
             }
 
             final List<Long> toDelete = records.stream().map(rec -> {
-                this.indicatorValueCache.remove(rec.id);
-                return rec.id;
+                this.indicatorValueCache.remove(rec.id());
+                return rec.id();
             }).collect(Collectors.toList());
 
             this.clientIndicatorRecordMapper
-                    .deleteByExample()
-                    .where(ClientIndicatorRecordDynamicSqlSupport.id, isIn(toDelete))
-                    .build()
-                    .execute();
+                    .delete(c -> c.where(ClientIndicatorRecordDynamicSqlSupport.id, isIn(toDelete)));
 
         } catch (final Exception e) {
             log.error("Failed to delete indicator value for connection -> {}", connectionId, e);
@@ -375,7 +372,7 @@ public class DistributedIndicatorValueService {
                     .build()
                     .execute()
                     .stream()
-                    .collect(Collectors.toMap(entry -> entry.id, entry -> entry.indicatorValue));
+                    .collect(Collectors.toMap(entry -> entry.id(), entry -> entry.indicatorValue()));
 
 
             this.indicatorValueCache.clear();
@@ -412,8 +409,6 @@ public class DistributedIndicatorValueService {
             if (this.indicatorValueQueue.isEmpty()) {
                 return;
             }
-
-            //long start = System.currentTimeMillis();
 
             // drain/copy the indicatorValueQueue into the local batchMap
             batchMap.clear();

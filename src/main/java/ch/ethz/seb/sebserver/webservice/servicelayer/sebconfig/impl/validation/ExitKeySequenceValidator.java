@@ -54,11 +54,11 @@ public class ExitKeySequenceValidator implements ConfigurationValueValidator {
         }
 
         try {
-            return this.configurationValueRecordMapper.selectByExample()
+            return this.configurationValueRecordMapper.select(c -> c
                     .join(ConfigurationAttributeRecordDynamicSqlSupport.configurationAttributeRecord)
                     .on(
                             ConfigurationAttributeRecordDynamicSqlSupport.id,
-                            SqlBuilder.equalTo(ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId))
+                            SqlBuilder.isEqualTo(ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId))
                     .where(
                             ConfigurationAttributeRecordDynamicSqlSupport.name,
                             SqlBuilder.isIn(ATTR_NAMES))
@@ -67,9 +67,7 @@ public class ExitKeySequenceValidator implements ConfigurationValueValidator {
                             SqlBuilder.isEqualTo(value.institutionId))
                     .and(
                             ConfigurationValueRecordDynamicSqlSupport.configurationId,
-                            SqlBuilder.isEqualTo(value.configurationId))
-                    .build()
-                    .execute()
+                            SqlBuilder.isEqualTo(value.configurationId)))
                     .stream()
                     .noneMatch(val -> value.value.equals(val.getValue()));
         } catch (final Exception e) {

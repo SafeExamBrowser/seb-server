@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.mybatis.dynamic.sql.dsl.SelectDSLCompleter;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,9 +47,7 @@ public class ViewTableDuplicatesCheck implements DBIntegrityCheck {
     public Result<String> applyCheck(final boolean tryFix) {
         return Result.tryCatch(() -> {
             final List<ViewRecord> records = this.viewRecordMapper
-                    .selectByExample()
-                    .build()
-                    .execute();
+                    .select(SelectDSLCompleter.allRows());
 
             final Set<String> once = new HashSet<>();
             final Set<Long> toDelete = new HashSet<>();
@@ -66,9 +65,7 @@ public class ViewTableDuplicatesCheck implements DBIntegrityCheck {
             }
 
             if (tryFix) {
-                toDelete
-                        .stream()
-                        .forEach(this.viewRecordMapper::deleteByPrimaryKey);
+                toDelete.forEach(this.viewRecordMapper::deleteByPrimaryKey);
                 return "Fixed duplicates by deletion: " + toDelete;
             } else {
                 return "Found duplicates: " + toDelete;
@@ -79,13 +76,11 @@ public class ViewTableDuplicatesCheck implements DBIntegrityCheck {
 
     @Override
     public String toString() {
-        final StringBuilder builder = new StringBuilder();
-        builder.append("ViewTableDuplicatesCheck [name()=");
-        builder.append(name());
-        builder.append(", description()=");
-        builder.append(description());
-        builder.append("]");
-        return builder.toString();
+        return "ViewTableDuplicatesCheck [name()=" +
+                name() +
+                ", description()=" +
+                description() +
+                "]";
     }
 
 }

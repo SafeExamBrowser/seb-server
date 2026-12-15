@@ -11,8 +11,6 @@ package ch.ethz.seb.sebserver.webservice.servicelayer.session.impl.indicator;
 import static org.mybatis.dynamic.sql.SqlBuilder.*;
 
 import ch.ethz.seb.sebserver.gbl.model.exam.Indicator;
-import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.SqlCriterion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -82,23 +80,16 @@ public abstract class AbstractLogLevelCountIndicator extends AbstractLogIndicato
     }
 
     protected Double fetchValue(final long timestamp) {
-        Long value = this.clientEventRecordMapper
-                .countByExample()
-                .where(ClientEventRecordDynamicSqlSupport.clientConnectionId, isEqualTo(this.connectionId))
+        final long value = this.clientEventRecordMapper
+                .count(c -> c.where(ClientEventRecordDynamicSqlSupport.clientConnectionId, isEqualTo(this.connectionId))
                 .and(ClientEventRecordDynamicSqlSupport.type, isIn(this.eventTypeIds))
                 .and(ClientEventRecordDynamicSqlSupport.serverTime, isLessThan(timestamp))
                 .and(
                         ClientEventRecordDynamicSqlSupport.text,
                         isLikeWhenPresent(getfirstTagSQL()),
-                        getSubTagSQL())
-                .build()
-                .execute();
+                        getSubTagSQL()));
 
-        if (value == null) {
-            return null;
-        }
-
-        return value.doubleValue();
+        return (double) value;
     }
 
     private String getfirstTagSQL() {
@@ -107,22 +98,6 @@ public abstract class AbstractLogLevelCountIndicator extends AbstractLogIndicato
         }
 
         return Utils.toSQLWildcard(this.tags[0]);
-    }
-
-    @SuppressWarnings("unchecked")
-    private SqlCriterion<String>[] getSubTagSQL() {
-        if (this.tags == null || this.tags.length == 0 || this.tags.length == 1) {
-            return new SqlCriterion[0];
-        }
-
-        final SqlCriterion<String>[] result = new SqlCriterion[this.tags.length - 1];
-        for (int i = 1; i < this.tags.length; i++) {
-            result[i - 1] = SqlBuilder.or(
-                    ClientEventRecordDynamicSqlSupport.text,
-                    isLike(Utils.toSQLWildcard(this.tags[1])));
-        }
-
-        return result;
     }
 
     private final class AsyncValueFetch implements FetchIndicatorValue {

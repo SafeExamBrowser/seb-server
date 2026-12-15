@@ -3,34 +3,34 @@ package ch.ethz.seb.sebserver.webservice.datalayer.batis.model;
 import jakarta.annotation.Generated;
 
 public class RemoteProctoringRoomRecord {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.id")
     private Long id;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.exam_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.exam_id")
     private Long examId;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.name")
     private String name;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.size")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.size")
     private Integer size;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.subject")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.subject")
     private String subject;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.townhall_room")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.townhall_room")
     private Integer townhallRoom;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.break_out_connections")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.break_out_connections")
     private String breakOutConnections;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.join_key")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.join_key")
     private String joinKey;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.room_data")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.room_data")
     private String roomData;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source Table: remote_proctoring_room")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source Table: remote_proctoring_room")
     public RemoteProctoringRoomRecord(Long id, Long examId, String name, Integer size, String subject, Integer townhallRoom, String breakOutConnections, String joinKey, String roomData) {
         this.id = id;
         this.examId = examId;
@@ -43,58 +43,103 @@ public class RemoteProctoringRoomRecord {
         this.roomData = roomData;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source Table: remote_proctoring_room")
+    public RemoteProctoringRoomRecord() {
+        super();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.id")
     public Long getId() {
         return id;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.exam_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.id")
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.exam_id")
     public Long getExamId() {
         return examId;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.exam_id")
+    public void setExamId(Long examId) {
+        this.examId = examId;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.name")
     public String getName() {
         return name;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.size")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.name")
+    public void setName(String name) {
+        this.name = name == null ? null : name.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.size")
     public Integer getSize() {
         return size;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.subject")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.size")
+    public void setSize(Integer size) {
+        this.size = size;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.subject")
     public String getSubject() {
         return subject;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.townhall_room")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.subject")
+    public void setSubject(String subject) {
+        this.subject = subject == null ? null : subject.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.townhall_room")
     public Integer getTownhallRoom() {
         return townhallRoom;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.break_out_connections")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.townhall_room")
+    public void setTownhallRoom(Integer townhallRoom) {
+        this.townhallRoom = townhallRoom;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.break_out_connections")
     public String getBreakOutConnections() {
         return breakOutConnections;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.join_key")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.break_out_connections")
+    public void setBreakOutConnections(String breakOutConnections) {
+        this.breakOutConnections = breakOutConnections == null ? null : breakOutConnections.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.join_key")
     public String getJoinKey() {
         return joinKey;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-05-11T14:20:08.055+02:00", comments="Source field: remote_proctoring_room.room_data")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.join_key")
+    public void setJoinKey(String joinKey) {
+        this.joinKey = joinKey == null ? null : joinKey.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.room_data")
     public String getRoomData() {
         return roomData;
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table remote_proctoring_room
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source field: remote_proctoring_room.room_data")
+    public void setRoomData(String roomData) {
+        this.roomData = roomData == null ? null : roomData.trim();
+    }
+
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source Table: remote_proctoring_room")
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append(getClass().getSimpleName());
@@ -113,13 +158,8 @@ public class RemoteProctoringRoomRecord {
         return sb.toString();
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table remote_proctoring_room
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source Table: remote_proctoring_room")
     public boolean equals(Object that) {
         if (this == that) {
             return true;
@@ -142,13 +182,8 @@ public class RemoteProctoringRoomRecord {
             && (this.getRoomData() == null ? other.getRoomData() == null : this.getRoomData().equals(other.getRoomData()));
     }
 
-    /**
-     * This method was generated by MyBatis Generator.
-     * This method corresponds to the database table remote_proctoring_room
-     *
-     * @mbg.generated Mon May 11 14:20:08 CEST 2026
-     */
     @Override
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T10:20:39.8142132+01:00", comments="Source Table: remote_proctoring_room")
     public int hashCode() {
         final int prime = 31;
         int result = 1;
