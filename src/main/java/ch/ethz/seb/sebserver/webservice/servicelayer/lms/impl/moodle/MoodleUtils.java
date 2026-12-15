@@ -8,11 +8,7 @@
 
 package ch.ethz.seb.sebserver.webservice.servicelayer.lms.impl.moodle;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -308,6 +304,32 @@ public abstract class MoodleUtils {
                 .map(courseQuizData -> {
                     final String startURI = uriPrefix + courseQuizData.course_module;
 
+                    // SEBSERV-1092 startTime should never be null.
+                    // If courseQuizData.time_open and courseData.start_date are both null, use courseData.time_created
+                    // If courseData.time_created also is null, skip the quiz and log warning
+                    DateTime startTime = (courseQuizData.time_open != null && courseQuizData.time_open > 0)
+                            ? Utils.toDateTimeUTCUnix(courseQuizData.time_open)
+                            : Utils.toDateTimeUTCUnix(courseData.start_date);
+
+                    if (startTime == null) {
+                        if (  courseData.time_created != null) {
+                            startTime = Utils.toDateTimeUTCUnix(courseData.time_created);
+                        }
+
+                        // if start time still is null skip the quiz
+                        if (startTime == null) {
+                            log.warn(
+                                    "Failed to verify quiz start time for quiz: {}:{} time_open, start_date and time_created are all missing! Skip this quiz",
+                                    courseQuizData.id,
+                                    courseQuizData.name);
+                            return null;
+                        }
+                    }
+
+                   final DateTime endTime = (courseQuizData.time_close != null && courseQuizData.time_close > 0)
+                            ? Utils.toDateTimeUTCUnix(courseQuizData.time_close)
+                            : Utils.toDateTimeUTCUnix(courseData.end_date);
+
                     additionalAttrs.put(
                             QuizData.ATTR_ADDITIONAL_TIME_LIMIT,
                             (courseQuizData.time_limit == null)
@@ -327,15 +349,12 @@ public abstract class MoodleUtils {
                                     ? courseData.short_name + " : " + courseQuizData.name
                                     : courseQuizData.name,
                             courseQuizData.intro,
-                            (courseQuizData.time_open != null && courseQuizData.time_open > 0)
-                                    ? Utils.toDateTimeUTCUnix(courseQuizData.time_open)
-                                    : Utils.toDateTimeUTCUnix(courseData.start_date),
-                            (courseQuizData.time_close != null && courseQuizData.time_close > 0)
-                                    ? Utils.toDateTimeUTCUnix(courseQuizData.time_close)
-                                    : Utils.toDateTimeUTCUnix(courseData.end_date),
+                            startTime,
+                            endTime,
                             startURI,
                             additionalAttrs);
                 })
+                .filter(Objects::nonNull)
                 .collect(Collectors.toList());
 
         return courseAndQuiz;
