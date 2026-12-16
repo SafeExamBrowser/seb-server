@@ -14,8 +14,8 @@ public class UnauthorizedRequestHandler implements AuthenticationEntryPoint {
 
     static final String ERROR_MSG_TEMPLATE = """
                 {
-                  "error": "invalid_token",
-                  "error_description": "Invalid access token: %s"
+                  "error": "authentication_error",
+                  "error_description": "%s"
                 }""";
 
     private static final Logger log = LoggerFactory.getLogger(UnauthorizedRequestHandler.class);
