@@ -124,5 +124,14 @@ public final class ConfigurationTableValues implements GrantEntity {
         public static TableValue of(final ConfigurationValue value) {
             return new TableValue(value.attributeId, value.listIndex, value.value);
         }
+
+        @Override
+        public String toString() {
+            return "TableValue{" +
+                    "attributeId=" + attributeId +
+                    ", listIndex=" + listIndex +
+                    ", value='" + value + '\'' +
+                    '}';
+        }
     }
 }

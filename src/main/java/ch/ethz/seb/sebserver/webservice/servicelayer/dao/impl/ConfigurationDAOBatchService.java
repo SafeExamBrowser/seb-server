@@ -610,6 +610,7 @@ public class ConfigurationDAOBatchService {
 
             this.batchConfigurationValueRecordMapper.insertSelective(valueRecord);
         }
+        this.batchSqlSessionTemplate.flushStatements();
     }
 
     private void saveAsComposite(final ConfigurationTableValues value) {

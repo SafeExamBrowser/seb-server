@@ -454,6 +454,8 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                                         .getOrThrow());
                     });
 
+            checkIndexIntegrity(configurationId, attributeId, indexMapping, true);
+
             final List<List<ConfigurationValue>> result = new ArrayList<>();
             final List<Integer> rows = new ArrayList<>(indexMapping.keySet());
             rows.sort(Comparator.naturalOrder());
@@ -513,8 +515,8 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
     @Override
     @Transactional
     public Result<ConfigurationTableValues> saveTableValues(final ConfigurationTableValues value) {
-        return this.configurationDAOBatchService
-                .saveNewTableValues(value)
+        return this.checkTableIntegrity(value)
+                .flatMap(this.configurationDAOBatchService::saveNewTableValues)
                 .onError(TransactionHandler::rollback);
     }
 
@@ -830,6 +832,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
             return toDomainModel(first.get()).getOr(null);
         }
 
+        // TODO make this directly not with createNew since this makes varous checks and is slow
         final ConfigurationValue newValue = createNew(new ConfigurationValue(
                 null,
                 institutionId,
@@ -844,5 +847,53 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
 
         return newValue;
     }
+
+    private  Result<ConfigurationTableValues> checkTableIntegrity(
+            final ConfigurationTableValues value) {
+
+        return Result.tryCatch(() -> {
+            // check that the table values indices are correct and concise. If not throw
+            final Map<Integer, Map<Long, ConfigurationValue>> indexMapping = new HashMap<>();
+            value.values.forEach(val -> {
+                final Map<Long, ConfigurationValue> rowValues = indexMapping.computeIfAbsent(
+                        val.listIndex,
+                        key -> new HashMap<>());
+                rowValues.put(
+                        val.attributeId,
+                        new ConfigurationValue(null, null, value.configurationId, val.attributeId, val.listIndex, val.value));
+            });
+
+            checkIndexIntegrity(value.configurationId, value.attributeId, indexMapping, false);
+
+            return value;
+        });
+    }
+
+    private void checkIndexIntegrity(
+            final Long configId,
+            final Long attrId,
+            final Map<Integer, Map<Long, ConfigurationValue>> indexMapping,
+            final boolean fixIt) {
+
+        // check if the table indices are concise. If not and fixIt is true, fix it otherwise throw?
+        final List<Integer> rows = new ArrayList<>(indexMapping.keySet());
+        rows.sort(Comparator.naturalOrder());
+
+        int size = rows.size();
+        int last = rows.getLast();
+        if (size <= last) {
+
+            final ConfigurationAttributeRecord configurationAttributeRecord = configurationAttributeRecordMapper.selectByPrimaryKey(attrId);
+            final String attrName = configurationAttributeRecord != null ? configurationAttributeRecord.getName() : String.valueOf(attrId);
+
+            log.warn("Table index integrity mismatch detected for attribute: {} size: {} last index: {}", attrName, size, last);
+            if (fixIt) {
+                // TODO
+            } else {
+                throw new IllegalArgumentException("Table index integrity mismatch detected for attribute: " + attrName);
+            }
+        }
+    }
+
 
 }

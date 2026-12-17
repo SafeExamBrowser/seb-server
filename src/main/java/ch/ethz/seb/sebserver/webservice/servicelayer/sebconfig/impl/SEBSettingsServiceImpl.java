@@ -463,6 +463,9 @@ public class SEBSettingsServiceImpl implements SEBSettingsService {
             }
         });
 
+
+        System.out.println("**************: " + list);
+
         return new ConfigurationTableValues(
                 values.institutionId,
                 values.configurationId,
@@ -565,7 +568,7 @@ public class SEBSettingsServiceImpl implements SEBSettingsService {
                 log.info("Created missing SEB Setting value : {} for attribute: {}", newValue, missingAttr);
             }
         } catch (Exception e) {
-            log.warn("Failed to create new value for missing SEB Settings: {}", attrId);
+            log.warn("Failed to create new value for missing SEB Settings: {} cause: {}", attrId, e.getMessage());
         }
     }
 
