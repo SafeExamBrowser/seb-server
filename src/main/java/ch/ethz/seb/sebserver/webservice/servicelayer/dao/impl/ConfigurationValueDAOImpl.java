@@ -31,6 +31,7 @@ import java.util.stream.Collectors;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.*;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.NonNull;
 import org.mybatis.dynamic.sql.SqlBuilder;
 import org.mybatis.dynamic.sql.update.MyBatis3UpdateModelAdapter;
 import org.mybatis.dynamic.sql.update.UpdateDSL;
@@ -425,36 +426,17 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                     .sorted((r1, r2) -> r1.getName().compareToIgnoreCase(r2.getName()))
                     .toList();
 
-            final Map<Integer, Map<Long, ConfigurationValue>> indexMapping = new HashMap<>();
-            this.configurationValueRecordMapper
-                    .selectByExample()
-                    .join(ConfigurationAttributeRecordDynamicSqlSupport.configurationAttributeRecord)
-                    .on(
-                            ConfigurationAttributeRecordDynamicSqlSupport.id,
-                            SqlBuilder.equalTo(ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId))
-                    .where(
-                            ConfigurationValueRecordDynamicSqlSupport.institutionId,
-                            isEqualTo(institutionId))
-                    .and(
-                            ConfigurationValueRecordDynamicSqlSupport.configurationId,
-                            isEqualTo(configurationId))
-                    .and(
-                            ConfigurationAttributeRecordDynamicSqlSupport.parentId,
-                            SqlBuilder.isEqualTo(attributeId))
-                    .build()
-                    .execute()
-                    .forEach(rec -> {
-                        final Map<Long, ConfigurationValue> rowValues = indexMapping.computeIfAbsent(
-                                rec.getListIndex(),
-                                key -> new HashMap<>());
-                        rowValues.put(
-                                rec.getConfigurationAttributeId(),
-                                ConfigurationValueDAOImpl
-                                        .toDomainModel(rec)
-                                        .getOrThrow());
-                    });
+            final Map<Integer, Map<Long, ConfigurationValue>> indexMapping = createIndexMapping(
+                    institutionId,
+                    configurationId,
+                    attributeId);
 
-            checkIndexIntegrity(configurationId, attributeId, indexMapping, true);
+            checkIndexIntegrity(
+                    institutionId,
+                    configurationId,
+                    attributeId,
+                    indexMapping,
+                    true);
 
             final List<List<ConfigurationValue>> result = new ArrayList<>();
             final List<Integer> rows = new ArrayList<>(indexMapping.keySet());
@@ -863,17 +845,27 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
                         new ConfigurationValue(null, null, value.configurationId, val.attributeId, val.listIndex, val.value));
             });
 
-            checkIndexIntegrity(value.configurationId, value.attributeId, indexMapping, false);
+            checkIndexIntegrity(
+                    value.institutionId,
+                    value.configurationId,
+                    value.attributeId,
+                    indexMapping,
+                    false);
 
             return value;
         });
     }
 
     private void checkIndexIntegrity(
+            final Long institutionId,
             final Long configId,
-            final Long attrId,
+            final Long parentAttributeId,
             final Map<Integer, Map<Long, ConfigurationValue>> indexMapping,
             final boolean fixIt) {
+
+        if (indexMapping == null || indexMapping.isEmpty()) {
+            return;
+        }
 
         // check if the table indices are concise. If not and fixIt is true, fix it otherwise throw?
         final List<Integer> rows = new ArrayList<>(indexMapping.keySet());
@@ -883,15 +875,119 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
         int last = rows.getLast();
         if (size <= last) {
 
-            final ConfigurationAttributeRecord configurationAttributeRecord = configurationAttributeRecordMapper.selectByPrimaryKey(attrId);
-            final String attrName = configurationAttributeRecord != null ? configurationAttributeRecord.getName() : String.valueOf(attrId);
+            final ConfigurationAttributeRecord parentAttr = configurationAttributeRecordMapper.selectByPrimaryKey(parentAttributeId);
+            final String attrName = parentAttr != null ? parentAttr.getName() : String.valueOf(parentAttributeId);
 
             log.warn("Table index integrity mismatch detected for attribute: {} size: {} last index: {}", attrName, size, last);
             if (fixIt) {
-                // TODO
+
+                log.info("Going to fix the table value row mismatch. Current index mapping:");
+                logIndexMapping(indexMapping);
+
+                try {
+
+                    // first go through all rows and set new indexes to fix gaps
+                    final List<TableValue> tableValues = new ArrayList<>();
+                    final ConfigurationTableValues value = new ConfigurationTableValues(
+                            institutionId,
+                            configId,
+                            parentAttributeId,
+                            tableValues
+                    );
+
+                    int index = 0;
+                    for (Integer rowId : rows) {
+                        Map<Long, ConfigurationValue> vals = indexMapping.get(rowId);
+                        if (vals != null) {
+                            for (ConfigurationValue v :vals.values()) {
+                                tableValues.add(new TableValue(
+                                        v.attributeId,
+                                        index,
+                                        v.value
+                                ));
+                            }
+                            index++;
+                        }
+                    }
+
+                    // save the new fixed values
+                    final ConfigurationTableValues newlySavedValues = configurationDAOBatchService
+                            .saveNewTableValues(value)
+                            .getOrThrow();
+
+                    // re-fetch the indexMapping from newly saved values
+                    final Map<Integer, Map<Long, ConfigurationValue>> newIndexMapping = createIndexMapping(
+                            institutionId,
+                            configId,
+                            parentAttributeId);
+
+                    // push to current index mapping
+                    indexMapping.clear();
+                    indexMapping.putAll(newIndexMapping);
+
+                    log.info("Fixed index mapping:");
+                    logIndexMapping(indexMapping);
+
+                } catch (Exception e) {
+                    log.error("Failed to repair table value row mismatch. cause: {}", e.getMessage());
+                    throw e;
+                }
+
             } else {
                 throw new IllegalArgumentException("Table index integrity mismatch detected for attribute: " + attrName);
             }
+        }
+    }
+
+    private @NonNull Map<Integer, Map<Long, ConfigurationValue>> createIndexMapping(
+            final Long institutionId,
+            final Long configurationId,
+            final Long parentAttributeId) {
+
+        final Map<Integer, Map<Long, ConfigurationValue>> indexMapping = new HashMap<>();
+        this.configurationValueRecordMapper
+                .selectByExample()
+                .join(ConfigurationAttributeRecordDynamicSqlSupport.configurationAttributeRecord)
+                .on(
+                        ConfigurationAttributeRecordDynamicSqlSupport.id,
+                        SqlBuilder.equalTo(ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId))
+                .where(
+                        ConfigurationValueRecordDynamicSqlSupport.institutionId,
+                        isEqualTo(institutionId))
+                .and(
+                        ConfigurationValueRecordDynamicSqlSupport.configurationId,
+                        isEqualTo(configurationId))
+                .and(
+                        ConfigurationAttributeRecordDynamicSqlSupport.parentId,
+                        SqlBuilder.isEqualTo(parentAttributeId))
+                .build()
+                .execute()
+                .forEach(rec -> {
+                    final Map<Long, ConfigurationValue> rowValues = indexMapping.computeIfAbsent(
+                            rec.getListIndex(),
+                            key -> new HashMap<>());
+                    rowValues.put(
+                            rec.getConfigurationAttributeId(),
+                            ConfigurationValueDAOImpl
+                                    .toDomainModel(rec)
+                                    .getOrThrow());
+                });
+
+        return indexMapping;
+    }
+
+    private void logIndexMapping(final Map<Integer, Map<Long, ConfigurationValue>> indexMap) {
+        try {
+
+            final List<Integer> rows = new ArrayList<>(indexMap.keySet());
+            rows.sort(Comparator.naturalOrder());
+            for (Integer row : rows) {
+                final Map<Long, ConfigurationValue> longConfigurationValueMap = indexMap.get(row);
+                log.info("--> {} ", longConfigurationValueMap);
+            }
+
+        } catch (Exception e) {
+            log.error("Failed to log indexMap: {}", e.getMessage());
         }
     }
 

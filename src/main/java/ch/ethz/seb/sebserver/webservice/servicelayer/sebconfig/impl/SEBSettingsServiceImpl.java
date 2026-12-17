@@ -169,7 +169,7 @@ public class SEBSettingsServiceImpl implements SEBSettingsService {
     }
 
     @Override
-    public Result<SEBSettingsView.TableRowValues> saveTableRowValuesForTemplate(
+    public synchronized Result<SEBSettingsView.TableRowValues> saveTableRowValuesForTemplate(
             final Long templateId, 
             final SEBSettingsView.TableRowValues values) {
 
@@ -177,7 +177,7 @@ public class SEBSettingsServiceImpl implements SEBSettingsService {
     }
 
     @Override
-    public Result<SEBSettingsView.TableRowValues> saveTableRowValuesForExam(
+    public synchronized Result<SEBSettingsView.TableRowValues> saveTableRowValuesForExam(
             final Long examId, 
             final SEBSettingsView.TableRowValues values) {
 
@@ -187,7 +187,7 @@ public class SEBSettingsServiceImpl implements SEBSettingsService {
     }
 
     @Override
-    public Result<SEBSettingsView.TableRowValues> addNewTableRowForTemplate(
+    public synchronized Result<SEBSettingsView.TableRowValues> addNewTableRowForTemplate(
             final Long templateId, 
             final String attributeName) {
 
@@ -195,7 +195,7 @@ public class SEBSettingsServiceImpl implements SEBSettingsService {
     }
 
     @Override
-    public Result<SEBSettingsView.TableRowValues> addNewTableRowForExam(
+    public synchronized Result<SEBSettingsView.TableRowValues> addNewTableRowForExam(
             final Long examId, 
             final String attributeName) {
 
@@ -206,7 +206,7 @@ public class SEBSettingsServiceImpl implements SEBSettingsService {
     
 
     @Override
-    public Result<List<SEBSettingsView.TableRowValues>> deleteTableRowForTemplate(
+    public synchronized Result<List<SEBSettingsView.TableRowValues>> deleteTableRowForTemplate(
             final Long templateId, 
             final String attributeName, 
             final int index) {
@@ -215,7 +215,7 @@ public class SEBSettingsServiceImpl implements SEBSettingsService {
     }
 
     @Override
-    public Result<List<SEBSettingsView.TableRowValues>> deleteTableRowForExam(
+    public synchronized Result<List<SEBSettingsView.TableRowValues>> deleteTableRowForExam(
             final Long examId, 
             final String attributeName, 
             final int index) {
