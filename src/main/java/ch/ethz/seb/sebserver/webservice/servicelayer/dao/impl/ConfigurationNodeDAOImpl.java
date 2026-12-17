@@ -210,6 +210,7 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
     }
 
     @Override
+    @Transactional
     public Result<ConfigurationNode> createNew(final ConfigurationNode data) {
         return this.configurationDAOBatchService
                 .createNewConfiguration(data, daoUserService.getCurrentUserUUIDOrAnonymousUser())
@@ -231,7 +232,8 @@ public class ConfigurationNodeDAOImpl implements ConfigurationNodeDAO {
                             data.name,
                             data.description,
                             null,
-                            (data.status != null) ? data.status.name() : ConfigurationStatus.CONSTRUCTION.name(),
+                            // keep the stored status if no status is given
+                            (data.status != null) ? data.status.name() : null,
                             Utils.getMillisecondsNow(),
                             this.daoUserService.getCurrentUserUUID());
 

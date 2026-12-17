@@ -383,7 +383,7 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                     .set(ClientConnectionRecordDynamicSqlSupport.updateTime)
                     .equalTo(nanosecondsNow)
                     .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(connectionId)));
-            return checkStatus;
+            return checkStatus != null && checkStatus;
         })
                 .onError(TransactionHandler::rollback);
     }
@@ -402,7 +402,7 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                     .set(ClientConnectionRecordDynamicSqlSupport.updateTime)
                     .equalTo(nanosecondsNow)
                     .where(ClientConnectionRecordDynamicSqlSupport.id, isEqualTo(connectionId)));
-            return checkStatus;
+            return checkStatus != null && checkStatus;
         })
                 .onError(TransactionHandler::rollback);
     }
@@ -796,6 +796,8 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
                             ClientConnectionRecordDynamicSqlSupport.id,
                             SqlBuilder.isIn(ids)));
 
+            evictConnectionTokenCacheForExam(examId);
+
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.CLIENT_CONNECTION))
                     .collect(Collectors.toList());
@@ -979,19 +981,26 @@ public class ClientConnectionDAOImpl implements ClientConnectionDAO {
 
             final ClientConnectionRecord rec = recordById(id)
                     .getOrThrow();
-            final Long examId = rec.getExamId();
+            evictConnectionTokenCacheForExam(rec.getExamId());
 
-            if (examId == null) {
-                return;
-            }
+        } catch (final Exception e) {
+            log.error("Failed to clear connection token cache: ", e);
+        }
+    }
 
+    // Evicts the cache directly since a self-invocation of the @CacheEvict method would bypass the Spring proxy
+    private void evictConnectionTokenCacheForExam(final Long examId) {
+        if (examId == null) {
+            return;
+        }
+
+        try {
             final Cache cache = this.cacheManager.getCache(CONNECTION_TOKENS_CACHE);
             if (cache != null) {
                 cache.evictIfPresent(examId);
             }
-
         } catch (final Exception e) {
-            log.error("Failed to clear connection token cache: ", e);
+            log.error("Failed to clear connection token cache for exam: {}", examId, e);
         }
     }
 

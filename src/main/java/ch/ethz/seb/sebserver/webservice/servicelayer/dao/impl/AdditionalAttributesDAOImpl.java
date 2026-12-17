@@ -79,6 +79,7 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Result<Collection<AdditionalAttributeRecord>> getAdditionalAttribute(
             final EntityType type,
             final String attributeName) {

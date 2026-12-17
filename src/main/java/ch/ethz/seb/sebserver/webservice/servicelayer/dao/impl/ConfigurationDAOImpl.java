@@ -203,19 +203,25 @@ public class ConfigurationDAOImpl implements ConfigurationDAO {
     public Result<Configuration> save(final Configuration data) {
         return Result.tryCatch(() -> {
 
-            checkInstitutionalIntegrity(data)
+            final ConfigurationRecord stored = recordById(data.id)
+                    .getOrThrow();
+            checkInstitutionalIntegrity(data, stored)
                     .getOrThrow();
 
-            final ConfigurationRecord newRecord = new ConfigurationRecord(
-                    null,
+            // only the version name can be changed, all other values are managed by the history functions
+            final ConfigurationRecord updateRecord = new ConfigurationRecord(
+                    data.id,
                     null,
                     null,
                     data.version,
                     null,
                     null);
 
-            this.configurationRecordMapper.insert(newRecord);
-            return newRecord;
+            this.configurationRecordMapper.updateByPrimaryKeySelective(updateRecord);
+            return this.configurationRecordMapper.selectByPrimaryKey(data.id)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            EntityType.CONFIGURATION,
+                            String.valueOf(data.id)));
         })
                 .flatMap(ConfigurationDAOImpl::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -292,6 +298,7 @@ public class ConfigurationDAOImpl implements ConfigurationDAO {
     public Result<Configuration> restoreToDefaultValues(final Long configurationNodeId) {
         return this.configurationDAOBatchService
                 .restoreToDefaultValues(configurationNodeId)
+                .flatMap(ConfigurationDAOImpl::toDomainModel)
                 .onError(TransactionHandler::rollback);
     }
 
@@ -321,14 +328,27 @@ public class ConfigurationDAOImpl implements ConfigurationDAO {
                 BooleanUtils.toBooleanObject(record.getFollowup())));
     }
 
-    private Result<Configuration> checkInstitutionalIntegrity(final Configuration data) {
+    /** Checks the given data against the stored configuration and its configuration node, so that a
+     * configuration can only be changed within its own institution and configuration node. */
+    private Result<Configuration> checkInstitutionalIntegrity(
+            final Configuration data,
+            final ConfigurationRecord stored) {
+
         return Result.tryCatch(() -> {
-            final ConfigurationNodeRecord r =
-                    this.configurationNodeRecordMapper.selectByPrimaryKey(data.configurationNodeId)
+            if (!Objects.equals(stored.getInstitutionId(), data.institutionId)) {
+                throw new IllegalArgumentException("Institutional integrity constraint violation");
+            }
+            if (data.configurationNodeId != null
+                    && !Objects.equals(stored.getConfigurationNodeId(), data.configurationNodeId)) {
+                throw new IllegalArgumentException("Configuration node integrity constraint violation");
+            }
+
+            final ConfigurationNodeRecord node =
+                    this.configurationNodeRecordMapper.selectByPrimaryKey(stored.getConfigurationNodeId())
                             .orElseThrow(() -> new ResourceNotFoundException(
                                     EntityType.CONFIGURATION_NODE,
-                                    String.valueOf(data.configurationNodeId)));
-            if (r.getInstitutionId().longValue() != data.institutionId.longValue()) {
+                                    String.valueOf(stored.getConfigurationNodeId())));
+            if (!Objects.equals(node.getInstitutionId(), stored.getInstitutionId())) {
                 throw new IllegalArgumentException("Institutional integrity constraint violation");
             }
             return data;

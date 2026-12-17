@@ -83,7 +83,7 @@ public class ClientGroupDAOImpl implements ClientGroupDAO {
                         isEqualToWhenPresent(filterMap.getLong(ClientGroup.FILTER_ATTR_EXAM_ID)))
                 .and(
                         ClientGroupRecordDynamicSqlSupport.name,
-                        isLikeWhenPresent(filterMap.getString(ClientGroup.FILTER_ATTR_NAME))))
+                        isLikeWhenPresent(filterMap.getSQLWildcard(ClientGroup.FILTER_ATTR_NAME))))
                 .stream()
                 .map(this::toDomainModel)
                 .flatMap(DAOLoggingSupport::logAndSkipOnError)

@@ -26,10 +26,6 @@ import ch.ethz.seb.sebserver.gbl.model.sebconfig.ConfigurationAttribute;
 import ch.ethz.seb.sebserver.gbl.util.Result;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ConfigurationAttributeRecordDynamicSqlSupport;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ConfigurationAttributeRecordMapper;
-import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ConfigurationValueRecordDynamicSqlSupport;
-import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ConfigurationValueRecordMapper;
-import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.OrientationRecordDynamicSqlSupport;
-import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.OrientationRecordMapper;
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.ConfigurationAttributeRecord;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.ConfigurationAttributeDAO;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.DAOLoggingSupport;
@@ -42,17 +38,11 @@ import ch.ethz.seb.sebserver.webservice.servicelayer.dao.TransactionHandler;
 public class ConfigurationAttributeDAOImpl implements ConfigurationAttributeDAO {
 
     private final ConfigurationAttributeRecordMapper configurationAttributeRecordMapper;
-    private final ConfigurationValueRecordMapper configurationValueRecordMapper;
-    private final OrientationRecordMapper orientationRecordMapper;
 
     protected ConfigurationAttributeDAOImpl(
-            final ConfigurationAttributeRecordMapper configurationAttributeRecordMapper,
-            final ConfigurationValueRecordMapper configurationValueRecordMapper,
-            final OrientationRecordMapper orientationRecordMapper) {
+            final ConfigurationAttributeRecordMapper configurationAttributeRecordMapper) {
 
         this.configurationAttributeRecordMapper = configurationAttributeRecordMapper;
-        this.configurationValueRecordMapper = configurationValueRecordMapper;
-        this.orientationRecordMapper = orientationRecordMapper;
     }
 
     @Override
@@ -190,50 +180,51 @@ public class ConfigurationAttributeDAOImpl implements ConfigurationAttributeDAO 
     @Override
     @Transactional
     public Result<Collection<EntityKey>> delete(final Set<EntityKey> all) {
-        return Result.tryCatch(() -> {
-
-            final List<Long> ids = extractListOfPKs(all);
-            final List<EntityKey> result = new ArrayList<>();
-
-            if (ids == null || ids.isEmpty()) {
-                return result;
-            }
-
-            // if this is a complex attribute that has children, delete the children first
-            final List<ConfigurationAttributeRecord> children =
-                    this.configurationAttributeRecordMapper
-                            .select(c -> c.where(ConfigurationAttributeRecordDynamicSqlSupport.parentId, isIn(ids)));
-
-            // recursive call for children and adding result to the overall result set
-            if (children != null && !children.isEmpty()) {
-                result.addAll(delete(children.stream()
-                        .map(r -> new EntityKey(r.getId(), EntityType.CONFIGURATION_ATTRIBUTE))
-                        .collect(Collectors.toSet()))
-                                .getOrThrow());
-            }
-
-            // delete all ConfigurationValue's that belongs to the ConfigurationAttributes to delete
-            this.configurationValueRecordMapper
-                    .delete(c -> c.where(
-                            ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId,
-                            SqlBuilder.isIn(ids)));
-
-            // delete all Orientations that belongs to the ConfigurationAttributes to delete
-            this.orientationRecordMapper
-                    .delete(c -> c.where(
-                            OrientationRecordDynamicSqlSupport.configAttributeId,
-                            SqlBuilder.isIn(ids)));
-
-            // then delete all requested ConfigurationAttributes
-            this.configurationAttributeRecordMapper
-                    .delete(c -> c.where(ConfigurationAttributeRecordDynamicSqlSupport.id, isIn(ids)));
-
-            result.addAll(ids.stream()
-                    .map(id -> new EntityKey(id, EntityType.CONFIGURATION_ATTRIBUTE))
-                    .toList());
-
-            return result;
-        });
+        return Result.ofRuntimeError("Deletion of ConfigurationAttributes is unsupported. They can be marked as deprecated instead");
+//        return Result.tryCatch(() -> {
+//
+//            final List<Long> ids = extractListOfPKs(all);
+//            final List<EntityKey> result = new ArrayList<>();
+//
+//            if (ids == null || ids.isEmpty()) {
+//                return result;
+//            }
+//
+//            // if this is a complex attribute that has children, delete the children first
+//            final List<ConfigurationAttributeRecord> children =
+//                    this.configurationAttributeRecordMapper
+//                            .select(c -> c.where(ConfigurationAttributeRecordDynamicSqlSupport.parentId, isIn(ids)));
+//
+//            // recursive call for children and adding result to the overall result set
+//            if (children != null && !children.isEmpty()) {
+//                result.addAll(delete(children.stream()
+//                        .map(r -> new EntityKey(r.getId(), EntityType.CONFIGURATION_ATTRIBUTE))
+//                        .collect(Collectors.toSet()))
+//                                .getOrThrow());
+//            }
+//
+//            // delete all ConfigurationValue's that belongs to the ConfigurationAttributes to delete
+//            this.configurationValueRecordMapper
+//                    .delete(c -> c.where(
+//                            ConfigurationValueRecordDynamicSqlSupport.configurationAttributeId,
+//                            SqlBuilder.isIn(ids)));
+//
+//            // delete all Orientations that belongs to the ConfigurationAttributes to delete
+//            this.orientationRecordMapper
+//                    .delete(c -> c.where(
+//                            OrientationRecordDynamicSqlSupport.configAttributeId,
+//                            SqlBuilder.isIn(ids)));
+//
+//            // then delete all requested ConfigurationAttributes
+//            this.configurationAttributeRecordMapper
+//                    .delete(c -> c.where(ConfigurationAttributeRecordDynamicSqlSupport.id, isIn(ids)));
+//
+//            result.addAll(ids.stream()
+//                    .map(id -> new EntityKey(id, EntityType.CONFIGURATION_ATTRIBUTE))
+//                    .toList());
+//
+//            return result;
+//        });
     }
 
     Result<ConfigurationAttributeRecord> recordById(final Long id) {

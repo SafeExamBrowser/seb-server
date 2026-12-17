@@ -244,8 +244,8 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
                     : null;
 
             examConfigurationMapRecordMapper.update(c -> c
-                    .set(encryptSecret).equalToOrNull(p )
-                    .set(clientGroupId).equalToWhenPresent(data.clientGroupId)
+                    .set(encryptSecret).equalToOrNull(p)
+                    .set(clientGroupId).equalToOrNull(data.clientGroupId)
                     .where(id, isEqualTo(data.id)));
 
             return this.examConfigurationMapRecordMapper.selectByPrimaryKey(data.id)
@@ -576,7 +576,7 @@ public class ExamConfigurationMapDAOImpl implements ExamConfigurationMapDAO {
 
     private String getEncryptionPassword(final ExamConfigurationMap examConfigurationMap) {
         if (examConfigurationMap.hasEncryptionSecret() &&
-                Objects.equals(examConfigurationMap.encryptSecret, examConfigurationMap.confirmEncryptSecret)) {
+                !Objects.equals(examConfigurationMap.encryptSecret, examConfigurationMap.confirmEncryptSecret)) {
             throw new APIMessageException(ErrorMessage.PASSWORD_MISMATCH);
         }
 

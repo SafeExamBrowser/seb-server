@@ -21,7 +21,6 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.dsl.SelectDSLCompleter;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,22 +67,17 @@ public class InstitutionDAOImpl implements InstitutionDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<Collection<Institution>> all(final Long institutionId, final Boolean active) {
-        return Result.tryCatch(() -> {
-            final List<InstitutionRecord> records = (active != null)
-                    ? this.institutionRecordMapper.select(c -> c
-                            .where(
-                                    InstitutionRecordDynamicSqlSupport.id,
-                                    isEqualToWhenPresent(institutionId))
-                            .and(
-                                    InstitutionRecordDynamicSqlSupport.active,
-                                    isEqualToWhenPresent(BooleanUtils.toIntegerObject(active))))
-                    : this.institutionRecordMapper.select(SelectDSLCompleter.allRows());
-
-            return records.stream()
-                    .map(InstitutionDAOImpl::toDomainModel)
-                    .flatMap(DAOLoggingSupport::logAndSkipOnError)
-                    .collect(Collectors.toList());
-        });
+        return Result.tryCatch(() -> this.institutionRecordMapper.select(c -> c
+                        .where(
+                                InstitutionRecordDynamicSqlSupport.id,
+                                isEqualToWhenPresent(institutionId))
+                        .and(
+                                InstitutionRecordDynamicSqlSupport.active,
+                                isEqualToWhenPresent(BooleanUtils.toIntegerObject(active))))
+                .stream()
+                .map(InstitutionDAOImpl::toDomainModel)
+                .flatMap(DAOLoggingSupport::logAndSkipOnError)
+                .collect(Collectors.toList()));
     }
 
     @Override

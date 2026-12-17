@@ -298,6 +298,7 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
     }
     
     @Override
+    @Transactional
     public Result<ConfigurationValue> saveForce(final ConfigurationValue data) {
         return checkInstitutionalIntegrity(data)
                 .map(this::saveData)
@@ -357,10 +358,18 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
         return attributeRecordById(attributeId)
                 .flatMap(this::getAttributeMapping)
                 .map(attributeMapping -> {
+                    // an attribute without columns has no table values. NOTE: this guard is essential,
+                    // an empty isInWhenPresent renders no condition and would select all values of the configuration
+                    if (attributeMapping == null || attributeMapping.isEmpty()) {
+                        return new ConfigurationTableValues(
+                                institutionId,
+                                configurationId,
+                                attributeId,
+                                Collections.emptyList());
+                    }
+
                     // get all values of the table
-                    final List<Long> attrs = (attributeMapping != null && !attributeMapping.isEmpty())
-                            ? new ArrayList<>(attributeMapping.keySet())
-                            : Collections.emptyList();
+                    final List<Long> attrs = new ArrayList<>(attributeMapping.keySet());
                     final List<TableValue> values = this.configurationValueRecordMapper.select(c -> c
                             .where(
                                     ConfigurationValueRecordDynamicSqlSupport.institutionId,
@@ -748,19 +757,10 @@ public class ConfigurationValueDAOImpl implements ConfigurationValueDAO {
             id = data.id;
         }
 
-        final ConfigurationValueRecord newRecord = new ConfigurationValueRecord(
-                id,
-                null,
-                null,
-                null,
-                data.listIndex,
-                data.value);
-
-        Integer execute = configurationValueRecordMapper.update(c -> c
+        configurationValueRecordMapper.update(c -> c
                 .set(listIndex).equalToOrNull(data.listIndex)
                 .set(value).equalToOrNull(data.value)
                 .where(ConfigurationValueRecordDynamicSqlSupport.id, isEqualTo(id)));
-        //this.configurationValueRecordMapper.updateByPrimaryKey(newRecord);
         return this.configurationValueRecordMapper.selectByPrimaryKey(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         EntityType.CONFIGURATION_VALUE,

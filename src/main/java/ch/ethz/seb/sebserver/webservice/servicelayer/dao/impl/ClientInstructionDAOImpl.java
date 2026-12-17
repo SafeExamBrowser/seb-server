@@ -38,6 +38,7 @@ import ch.ethz.seb.sebserver.webservice.datalayer.batis.mapper.ClientInstruction
 import ch.ethz.seb.sebserver.webservice.datalayer.batis.model.ClientInstructionRecord;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.ClientInstructionDAO;
 import ch.ethz.seb.sebserver.webservice.servicelayer.dao.ResourceNotFoundException;
+import ch.ethz.seb.sebserver.webservice.servicelayer.dao.TransactionHandler;
 
 @Lazy
 @Component
@@ -168,7 +169,8 @@ public class ClientInstructionDAOImpl implements ClientInstructionDAO {
             }
 
             return clientInstructionRecord;
-        });
+        })
+                .onError(TransactionHandler::rollback);
     }
 
 }

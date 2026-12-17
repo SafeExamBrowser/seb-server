@@ -56,10 +56,8 @@ public interface ConfigurationDAO extends EntityDAO<Configuration, Configuration
     Result<Configuration> undo(Long configurationNodeId);
 
     /** Restores the attribute values to the default values that have been set for the specified configuration
-     * on initialization. These are the base default values if the configuration has no template or the default
+     * on initialization. These are the base default values if the configuration has no template or the
      * values from the template if there is one assigned to the configuration.
-     * <p>
-     * In fact. this just gets the initial configuration values and reset the current values with that one
      *
      * @param configurationNodeId the ConfigurationNode identifier
      * @return the Configuration instance for which the attribute values have been reset */
@@ -68,8 +66,6 @@ public interface ConfigurationDAO extends EntityDAO<Configuration, Configuration
     /** Restores the attribute values to the default values that have been set for the specified configuration
      * on initialization. These are the base default values if the configuration has no template or the default
      * values from the template if there is one assigned to the configuration.
-     * <p>
-     * In fact. this just gets the initial configuration values and reset the current values with that one
      *
      * @param configuration the Configuration that defines the ConfigurationNode identifier
      * @return the Configuration instance for which the attribute values have been reset */

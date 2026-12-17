@@ -219,7 +219,7 @@ public class ClientEventDAOImpl implements ClientEventDAO {
                         ClientConnectionRecordDynamicSqlSupport.examId,
                         isEqualToWhenPresent(examId)))
                 .stream()
-                .map(ClientNotificationRecord::getClientConnectionId)
+                .map(ClientNotificationRecord::getId)
                 .map(id -> new EntityKey(id, EntityType.CLIENT_NOTIFICATION))
                 .collect(Collectors.toSet()));
     }
@@ -267,6 +267,7 @@ public class ClientEventDAOImpl implements ClientEventDAO {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Result<List<ClientNotification>> getPendingLockScreenNotifications(Set<Long> connectionIds) {
         if (connectionIds == null || connectionIds.isEmpty()) {
             return Result.of(Collections.emptyList());

@@ -29,6 +29,7 @@ import ch.ethz.seb.sebserver.webservice.servicelayer.session.ExamConfigUpdateSer
 
 @Lazy
 @Component
+@Deprecated // TODO delete it when possible
 public class ExamConfigResetToTemplate implements BatchActionExec {
 
     private final ConfigurationNodeDAO configurationNodeDAO;

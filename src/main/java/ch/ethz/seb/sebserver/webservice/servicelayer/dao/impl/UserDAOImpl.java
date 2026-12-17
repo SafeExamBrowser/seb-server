@@ -344,7 +344,7 @@ public class UserDAOImpl implements UserDAO {
         }
 
         return this.userRecordMapper.count(c -> c
-                .where(UserRecordDynamicSqlSupport.id, isEqualTo(Long.valueOf(modelId)))
+                .where(UserRecordDynamicSqlSupport.uuid, isEqualTo(modelId))
                 .and(UserRecordDynamicSqlSupport.active, isEqualTo(BooleanUtils.toInteger(true)))) > 0;
     }
 
@@ -352,7 +352,6 @@ public class UserDAOImpl implements UserDAO {
     @Transactional
     public Result<Collection<EntityKey>> delete(final Set<EntityKey> all) {
         return Result.tryCatch(() -> {
-
             final List<Long> ids = extractListOfPKs(all);
             if (ids == null || ids.isEmpty()) {
                 return Collections.emptyList();
@@ -361,6 +360,16 @@ public class UserDAOImpl implements UserDAO {
             // get all user records for later processing
             final List<UserRecord> users = this.userRecordMapper
                     .select(c -> c.where(UserRecordDynamicSqlSupport.id, isIn(ids)));
+            // use the UUIDs of the existing users only, to not delete privileges of non-user keys
+            final List<String> modelIds = users.stream().map(UserRecord::getUuid).toList();
+
+            // delete assigned entity privileges
+            this.entityPrivilegeRecordMapper
+                    .delete(c -> c.where(EntityPrivilegeRecordDynamicSqlSupport.userUuid, isIn(modelIds)));
+
+            // delete feature privileges
+            this.featurePrivilegeRecordMapper
+                    .delete(c -> c.where(FeaturePrivilegeRecordDynamicSqlSupport.userUuid, isIn(modelIds)));
 
             // first delete assigned user roles
             this.roleRecordMapper

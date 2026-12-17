@@ -16,6 +16,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import ch.ethz.seb.sebserver.gbl.util.Pair;
+import ch.ethz.seb.sebserver.webservice.servicelayer.dao.NoResourceFoundException;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.joda.time.DateTime;
@@ -272,23 +273,31 @@ public class ConfigurationDAOBatchService {
                 .flatMap(rec -> restoreToVersion(configurationNodeId, rec.getId()));
     }
 
-    Result<Configuration> restoreToDefaultValues(final Long configurationNodeId) {
+    Result<ConfigurationRecord> restoreToDefaultValues(final Long configurationNodeId) {
         return Result.tryCatch(() -> {
-            // get initial version that contains the default values either from base or from template
-            return this.batchConfigurationRecordMapper.selectIdsByExample()
-                    .where(
-                            ConfigurationRecordDynamicSqlSupport.configurationNodeId,
-                            isEqualTo(configurationNodeId))
-                    .and(
-                            ConfigurationRecordDynamicSqlSupport.version,
-                            isEqualTo(INITIAL_VERSION_NAME))
-                    .build()
-                    .execute()
-                    .stream()
-                    .collect(Utils.toSingleton());
 
-        })
-                .flatMap(configId -> restoreToVersion(configurationNodeId, configId));
+            final ConfigurationNodeRecord configurationNodeRecord = this.batchConfigurationNodeRecordMapper
+                    .selectByPrimaryKey(configurationNodeId).orElse(null);
+            if (configurationNodeRecord == null) {
+                throw new NoResourceFoundException(EntityType.CONFIGURATION_NODE, String.valueOf(configurationNodeId));
+            }
+
+
+            final Long templateId = configurationNodeRecord.getTemplateId();
+            // get the current follow-up configuration id
+            final ConfigurationRecord followup = getFollowupConfigurationRecord(configurationNodeRecord.getId());
+            // delete all values of the follow-up
+            this.batchConfigurationValueRecordMapper
+                    .delete(c -> c.where(
+                            ConfigurationValueRecordDynamicSqlSupport.configurationId,
+                            isEqualTo(followup.getId())));
+
+            // re-initialize all values for the followup with the default values
+            createAttributeValues(configurationNodeRecord.getInstitutionId(), templateId, followup)
+                    .getOrThrow();
+
+            return followup;
+        });
     }
 
     Result<Configuration> restoreToVersion(final Long configurationNodeId, final Long configId) {
@@ -304,6 +313,10 @@ public class ConfigurationDAOBatchService {
                             isEqualTo(configId)))
                     .stream()
                     .collect(Utils.toSingleton());
+
+            if (!Objects.equals(config.getConfigurationNodeId(), configurationNodeId)) {
+                throw new IllegalArgumentException("config with id: " + configId + " does not belong to the configuration node with id: " + configurationNodeId);
+            }
 
             // with historic attribute values
             final List<ConfigurationValueRecord> historicValues = this.batchConfigurationValueRecordMapper
@@ -676,7 +689,7 @@ public class ConfigurationDAOBatchService {
             this.batchConfigurationRecordMapper.insert(initConfig);
             this.batchSqlSessionTemplate.flushStatements();
 
-            createAttributeValues(config, initConfig)
+            createAttributeValues(config.institutionId, config.templateId, initConfig)
                     .getOrThrow();
 
             final ConfigurationRecord followup = new ConfigurationRecord(
@@ -705,8 +718,9 @@ public class ConfigurationDAOBatchService {
      * configuration of this ConfigurationNode template to override the default values.
      * Otherwise creates all attribute values from the default values.
      */
-    private Result<ConfigurationNode> createAttributeValues(
-            final ConfigurationNode configNode,
+    private Result<ConfigurationRecord> createAttributeValues(
+            final Long institutionId,
+            final Long templateId,
             final ConfigurationRecord config) {
 
         return Result.tryCatch(() -> {
@@ -719,7 +733,7 @@ public class ConfigurationDAOBatchService {
                     .filter(ConfigurationDAOBatchService::filterChildAttribute)
                     .forEach(attrRec -> this.batchConfigurationValueRecordMapper.insert(new ConfigurationValueRecord(
                             null,
-                            configNode.institutionId,
+                            institutionId,
                             config.getId(),
                             attrRec.getId(),
                             0,
@@ -729,18 +743,19 @@ public class ConfigurationDAOBatchService {
 
 
             // override with template values if available
-            if (configNode.templateId == null || configNode.templateId.equals(ConfigurationNode.DEFAULT_TEMPLATE_ID)) {
-                initAdditionalDefaultValues(configNode, config);
+            if (templateId == null || templateId.equals(ConfigurationNode.DEFAULT_TEMPLATE_ID)) {
+                initAdditionalDefaultValues(institutionId, templateId, config);
             } else {
-                writeTemplateValues(configNode, config);
+                writeTemplateValues(institutionId, templateId, config);
             }
 
-            return configNode;
+            return config;
         });
     }
 
     private void initAdditionalDefaultValues(
-            final ConfigurationNode configNode,
+            final Long institutionId,
+            final Long templateId,
             final ConfigurationRecord config) {
 
         // get all attributes and map the names to id's
@@ -755,7 +770,7 @@ public class ConfigurationDAOBatchService {
                         Function.identity()));
 
         this.examConfigInitService.getAdditionalDefaultValues(
-                configNode.institutionId,
+                institutionId,
                 config.getId(),
                 attributeMap::get)
                 .forEach(value -> {
@@ -774,12 +789,13 @@ public class ConfigurationDAOBatchService {
     }
 
     private void writeTemplateValues(
-            final ConfigurationNode configNode,
+            final Long institutionId,
+            final Long templateId,
             final ConfigurationRecord config) {
 
         try {
 
-            final List<ConfigurationValueRecord> templateValues = getTemplateValues(configNode);
+            final List<ConfigurationValueRecord> templateValues = getTemplateValues(templateId);
 
             // Pre-select and map then query the map instead of the DB
             Map<Pair<Long, Integer>, ConfigurationValueRecord> values = this.batchConfigurationValueRecordMapper
@@ -805,7 +821,7 @@ public class ConfigurationDAOBatchService {
 
                 final ConfigurationValueRecord valueRec = new ConfigurationValueRecord(
                         existingId,
-                        configNode.institutionId,
+                        institutionId,
                         config.getId(),
                         templateValue.getConfigurationAttributeId(),
                         templateValue.getListIndex(),
@@ -831,7 +847,7 @@ public class ConfigurationDAOBatchService {
             this.batchSqlSessionTemplate.flushStatements();
 
         } catch (Exception e) {
-            log.error("Error while try to writeTemplateValues to Exam Config: {} ConfigNode: {} cause:", config, configNode.name, e);
+            log.error("Error while try to writeTemplateValues to Exam Config: {} cause:", config,  e);
         }
     }
 
@@ -850,13 +866,13 @@ public class ConfigurationDAOBatchService {
      * Get values from template with configuration attribute id mapped to the value
      * returns empty list if no template available
      */
-    private List<ConfigurationValueRecord> getTemplateValues(final ConfigurationNode configNode) {
-        if (configNode.templateId == null || configNode.templateId.equals(ConfigurationNode.DEFAULT_TEMPLATE_ID)) {
+    private List<ConfigurationValueRecord> getTemplateValues(final Long templateId) {
+        if (templateId == null || templateId.equals(ConfigurationNode.DEFAULT_TEMPLATE_ID)) {
             return Collections.emptyList();
         }
 
         final Long configurationId = this.batchConfigurationRecordMapper
-                .select(c -> c.where(ConfigurationRecordDynamicSqlSupport.configurationNodeId, isEqualTo(configNode.templateId))
+                .select(c -> c.where(ConfigurationRecordDynamicSqlSupport.configurationNodeId, isEqualTo(templateId))
                 .and(ConfigurationRecordDynamicSqlSupport.followup, isEqualTo(BooleanUtils.toIntegerObject(true))))
                 .stream()
                 .collect(Utils.toSingleton())
