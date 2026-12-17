@@ -69,7 +69,21 @@ public class ProctoringSettingsDAOImpl implements ProctoringSettingsDAO {
                         final String encryptedSetting = rec.getValue();
                         final String jsonSettings = this.cryptor.decrypt(encryptedSetting).getOrThrow().toString();
                         try {
-                            return jsonMapper.readValue(jsonSettings, ScreenProctoringSettings.class);
+                            final ScreenProctoringSettings settings = jsonMapper.readValue(
+                                    jsonSettings,
+                                    ScreenProctoringSettings.class);
+
+                            // the enable flag is always taken from the separate attribute since it can be
+                            // changed without the stored settings (see disableScreenProctoring)
+                            return new ScreenProctoringSettings(
+                                    settings.examId,
+                                    isScreenProctoringEnabled(entityKey.entityType, entityId),
+                                    settings.collectingStrategy,
+                                    settings.collectingGroupName,
+                                    settings.collectingGroupSize,
+                                    settings.sebGroupsSelection,
+                                    settings.bundled,
+                                    settings.confirmChangeStrategy);
                         } catch (final JsonProcessingException e) {
                             throw new RuntimeException(e);
                         }
@@ -126,14 +140,19 @@ public class ProctoringSettingsDAOImpl implements ProctoringSettingsDAO {
     @Override
     @Transactional(readOnly = true)
     public boolean isScreenProctoringEnabled(final Long examId) {
-        return this.additionalAttributesDAO.getAdditionalAttribute(EntityType.EXAM,
-                examId,
+        return isScreenProctoringEnabled(EntityType.EXAM, examId);
+    }
+
+    private boolean isScreenProctoringEnabled(final EntityType entityType, final Long entityId) {
+        return this.additionalAttributesDAO.getAdditionalAttribute(
+                entityType,
+                entityId,
                 ScreenProctoringSettings.ATTR_ENABLE_SCREEN_PROCTORING)
                 .map(attrRec -> BooleanUtils.toBoolean(attrRec.getValue()))
                 .getOr(false);
     }
 
-    private Boolean getScreenproctoringEnabled(final Map<String, AdditionalAttributeRecord> mapping) {
+    private Boolean getScreenProctoringEnabled(final Map<String, AdditionalAttributeRecord> mapping) {
         if (mapping.containsKey(ScreenProctoringSettings.ATTR_ENABLE_SCREEN_PROCTORING)) {
             return BooleanUtils
                     .toBoolean(mapping.get(ScreenProctoringSettings.ATTR_ENABLE_SCREEN_PROCTORING).getValue());
@@ -172,7 +191,7 @@ public class ProctoringSettingsDAOImpl implements ProctoringSettingsDAO {
                     if (screenProctoringServiceBundle.bundled) {
                         return new ScreenProctoringSettings(
                                 entityId,
-                                getScreenproctoringEnabled(mapping),
+                                getScreenProctoringEnabled(mapping),
                                 getScreenProctoringCollectingStrategy(mapping),
                                 null,
                                 getScreenProctoringCollectingSize(mapping),
@@ -182,7 +201,7 @@ public class ProctoringSettingsDAOImpl implements ProctoringSettingsDAO {
                     } else {
                         return new ScreenProctoringSettings(
                                 entityId,
-                                getScreenproctoringEnabled(mapping),
+                                getScreenProctoringEnabled(mapping),
                                 getScreenProctoringCollectingStrategy(mapping),
                                 null,
                                 getScreenProctoringCollectingSize(mapping),

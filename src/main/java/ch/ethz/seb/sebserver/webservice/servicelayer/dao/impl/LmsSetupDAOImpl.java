@@ -91,15 +91,13 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
     public Result<Collection<LmsSetup>> all(final Long institutionId, final Boolean active) {
 
         return Result.tryCatch(() -> {
-            final List<LmsSetupRecord> records = (active != null)
-                    ? this.lmsSetupRecordMapper.select(c -> c
-                            .where(
-                                    LmsSetupRecordDynamicSqlSupport.institutionId,
-                                    isEqualToWhenPresent(institutionId))
-                            .and(
-                                    LmsSetupRecordDynamicSqlSupport.active,
-                                    isEqualToWhenPresent(BooleanUtils.toIntegerObject(active))))
-                    : this.lmsSetupRecordMapper.select(c -> c);
+            final List<LmsSetupRecord> records = this.lmsSetupRecordMapper.select(c -> c
+                    .where(
+                            LmsSetupRecordDynamicSqlSupport.institutionId,
+                            isEqualToWhenPresent(institutionId))
+                    .and(
+                            LmsSetupRecordDynamicSqlSupport.active,
+                            isEqualToWhenPresent(BooleanUtils.toIntegerObject(active))));
 
             return records.stream()
                     .map(this::toDomainModel)
@@ -203,6 +201,9 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
     public Result<LmsSetup> save(final LmsSetup lmsSetup) {
         return recordById(lmsSetup.id)
                 .map(rec -> {
+
+                    // the name must be unique within the institution the LMS setup belongs to
+                    checkUniqueName(lmsSetup.name, rec.getInstitutionId(), rec.getId());
 
                     lmsSetupRecordMapper.update(c -> c
                             .set(name).equalToOrNull(lmsSetup.name)
@@ -475,11 +476,15 @@ public class LmsSetupDAOImpl implements LmsSetupDAO {
     // check if same name already exists for the same institution
     // if true an APIMessageException with a field validation error is thrown
     private void checkUniqueName(final LmsSetup lmsSetup) {
+        checkUniqueName(lmsSetup.name, lmsSetup.institutionId, lmsSetup.id);
+    }
+
+    private void checkUniqueName(final String lmsSetupName, final Long institutionId, final Long lmsSetupId) {
 
         final long otherWithSameName = this.lmsSetupRecordMapper
-                .count(c -> c.where(LmsSetupRecordDynamicSqlSupport.name, isEqualTo(lmsSetup.name))
-                        .and(LmsSetupRecordDynamicSqlSupport.institutionId, isEqualTo(lmsSetup.institutionId))
-                        .and(LmsSetupRecordDynamicSqlSupport.id, isNotEqualToWhenPresent(lmsSetup.id)));
+                .count(c -> c.where(LmsSetupRecordDynamicSqlSupport.name, isEqualTo(lmsSetupName))
+                        .and(LmsSetupRecordDynamicSqlSupport.institutionId, isEqualTo(institutionId))
+                        .and(LmsSetupRecordDynamicSqlSupport.id, isNotEqualToWhenPresent(lmsSetupId)));
 
         if (otherWithSameName > 0) {
             throw new APIMessageException(APIMessage.fieldValidationError(

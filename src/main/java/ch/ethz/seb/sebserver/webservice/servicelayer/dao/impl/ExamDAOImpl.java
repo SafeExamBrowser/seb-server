@@ -845,14 +845,16 @@ public class ExamDAOImpl implements ExamDAO {
                 .getAdditionalAttribute(EntityType.EXAM, ScreenProctoringSettings.ATTR_ENABLE_SCREEN_PROCTORING)
                 .map(attrs -> {
 
-                    if (attrs.isEmpty()) {
-                        return Collections.emptyList();
-                    }
-
+                    // the attribute is also stored with value "false" when screen proctoring is disabled
                     final List<Long> examIds = attrs
                             .stream()
+                            .filter(attr -> BooleanUtils.toBoolean(attr.getValue()))
                             .map(AdditionalAttributeRecord::getEntityId)
                             .collect(Collectors.toList());
+
+                    if (examIds.isEmpty()) {
+                        return Collections.emptyList();
+                    }
 
                     return this.examRecordMapper.selectIdsByExample()
                             .where(
@@ -959,6 +961,8 @@ public class ExamDAOImpl implements ExamDAO {
                     .getAdditionalAttributes(EntityType.EXAM, record.getId())
                     .getOrThrow()
                     .stream()
+                    // filter null values since null values cannot be stored as additional attributes
+                    .filter(rec -> rec.getValue() != null && rec.getName() != null)
                     .collect(Collectors.toMap(
                             AdditionalAttributeRecord::getName,
                             AdditionalAttributeRecord::getValue));

@@ -26,7 +26,6 @@ import org.joda.time.DateTimeZone;
 import org.mybatis.dynamic.sql.AndOrCriteriaGroup;
 import org.mybatis.dynamic.sql.SqlBuilder;
 import org.mybatis.dynamic.sql.dsl.SelectDSL;
-import org.mybatis.dynamic.sql.dsl.SelectDSLCompleter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
@@ -34,6 +33,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import ch.ethz.seb.sebserver.gbl.Constants;
+import ch.ethz.seb.sebserver.gbl.api.APIMessage;
 import ch.ethz.seb.sebserver.gbl.api.EntityType;
 import ch.ethz.seb.sebserver.gbl.model.Domain;
 import ch.ethz.seb.sebserver.gbl.model.exam.Exam;
@@ -116,15 +116,13 @@ public class ExamRecordDAO {
 
     @Transactional(readOnly = true)
     public Result<Collection<ExamRecord>> all(final Long institutionId, final Boolean active) {
-        return Result.tryCatch(() -> (active != null)
-                ? this.examRecordMapper.select(c -> c
-                        .where(
-                                ExamRecordDynamicSqlSupport.institutionId,
-                                isEqualToWhenPresent(institutionId))
-                        .and(
-                                ExamRecordDynamicSqlSupport.active,
-                                isEqualToWhenPresent(BooleanUtils.toIntegerObject(active))))
-                : this.examRecordMapper.select(SelectDSLCompleter.allRows()));
+        return Result.tryCatch(() -> this.examRecordMapper.select(c -> c
+                .where(
+                        ExamRecordDynamicSqlSupport.institutionId,
+                        isEqualToWhenPresent(institutionId))
+                .and(
+                        ExamRecordDynamicSqlSupport.active,
+                        isEqualToWhenPresent(BooleanUtils.toIntegerObject(active)))));
     }
 
     @Transactional(readOnly = true)
@@ -344,6 +342,12 @@ public class ExamRecordDAO {
                     .orElseThrow(() -> new ResourceNotFoundException(EntityType.EXAM, String.valueOf(exam.id)));
             if (BooleanUtils.isTrue(BooleanUtils.toBooleanObject(oldRecord.getUpdating()))) {
                 throw new IllegalStateException("Exam is currently locked: " + exam.externalId);
+            }
+
+            // an archived exam cannot be edited anymore, regardless of the status given with the data
+            if (ExamStatus.ARCHIVED.name().equals(oldRecord.getStatus())) {
+                throw new APIMessage.APIMessageException(
+                        APIMessage.ErrorMessage.INTEGRITY_VALIDATION.of("Exam is archived"));
             }
 
             if (exam.status != null && !exam.status.name().equals(oldRecord.getStatus())) {

@@ -264,6 +264,9 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
                 throw new IllegalArgumentException("ExamTemplate.id is null");
             }
 
+            // make sure the exam template exists
+            recordById(data.id).getOrThrow();
+
             checkUniqueName(data);
             checkUniqueDefault(data);
 
@@ -290,7 +293,9 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
                         value));
             }
 
-            return data;
+            return recordById(data.id)
+                    .flatMap(this::toDomainModel)
+                    .getOrThrow();
         })
                 .onError(TransactionHandler::rollback);
     }
@@ -394,6 +399,10 @@ public class ExamTemplateDAOImpl implements ExamTemplateDAO {
             }
 
             final Long examTemplateId = clientGroupTemplate.examTemplateId;
+
+            // make sure the exam template exists
+            recordById(examTemplateId).getOrThrow();
+
             final Collection<ClientGroupTemplate> clientGroups =
                     loadClientGroupTemplates(examTemplateId);
 

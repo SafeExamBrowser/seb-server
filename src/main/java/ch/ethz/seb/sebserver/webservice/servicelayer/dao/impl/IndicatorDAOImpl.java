@@ -125,10 +125,13 @@ public class IndicatorDAOImpl implements IndicatorDAO {
                 throw new IllegalArgumentException("Indicator.id is null");
             }
 
+            // make sure the indicator exists
+            recordById(modified.id).getOrThrow();
+
             final IndicatorRecord newRecord = new IndicatorRecord(
                     modified.id,
                     null,
-                    modified.type.name(),
+                    (modified.type != null) ? modified.type.name() : null,
                     modified.name,
                     modified.defaultColor,
                     modified.defaultIcon,
@@ -143,6 +146,7 @@ public class IndicatorDAOImpl implements IndicatorDAO {
 
             modified.thresholds
                     .stream()
+                    .filter(threshold -> threshold.value != null && threshold.color != null)
                     .map(threshold -> new ThresholdRecord(
                             null,
                             modified.id,
