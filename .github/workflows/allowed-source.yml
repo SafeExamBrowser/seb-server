@@ -1,0 +1,28 @@
+name: allowed-source
+
+# Decides which branch may be merged into which. The rules and the steps are in the pipeline repo
+# (seb-server-pipeline), the same for seb-server-gui, seb-server and
+# seb-screen-proctoring-server:
+#   into development:      anything
+#   into dev-x.y:          anything except development, and no commits from development that
+#                          dev-x.y doesn't have yet
+#   into main (or master): only dev-x.y, and only from this repo
+# Required check on dev-x.y and on the archive branch. Its name there is
+# "allowed-source / allowed-source": the job below, then the job of the shared workflow.
+# No branches: filter, so it reports on every PR, including PRs into the archive branch.
+# Use pull_request, never pull_request_target: the token stays read-only and there are no
+# secrets, also for PRs from forks.
+# Keep this file byte-identical on development and every dev-x.y.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited] # edited = retargeted to another base
+
+permissions:
+  contents: read # the history check reads the git history
+  pull-requests: read # to find the other open PRs on the same commit
+
+jobs:
+  allowed-source:
+    name: allowed-source # first half of the required check's name
+    uses: SafeExamBrowser/seb-server-pipeline/.github/workflows/allowed-source.yml@main
