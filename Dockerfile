@@ -1,6 +1,5 @@
 # The image of SEB Server, built from source: `docker build .` is the whole build, the same on a
-# laptop and in the pipeline (image.yml, the shared build). The old tag build still uses
-# docker/Dockerfile, which takes a jar built outside.
+# laptop and in the pipeline (image.yml, the shared build).
 
 # Build the jar
 FROM maven:3.9.16-eclipse-temurin-25 AS builder
