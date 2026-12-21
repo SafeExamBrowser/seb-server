@@ -1,7 +1,7 @@
 Safe Exam Browser (SEB) Server
 --------------------------------
 
-.. image:: https://github.com/SafeExamBrowser/seb-server/actions/workflows/buildReporting.yml/badge.svg?branch=master
+.. image:: https://github.com/SafeExamBrowser/seb-server/actions/workflows/image.yml/badge.svg?branch=development
     :target: https://github.com/SafeExamBrowser/seb-server/actions
 .. image:: https://readthedocs.org/projects/seb-server/badge/?version=latest
     :target: https://seb-server.readthedocs.io/en/latest/?badge=latest

@@ -1,7 +1,5 @@
 # Keeps the build context small: the Dockerfile only copies pom.xml and src. Without this file a
 # local `docker build` sends the git history, the docs and a local target/ to the builder.
-# Don't ignore *.jar: the old tag build (docker/Dockerfile) copies seb-server.jar from the repo
-# root.
 .git
 .github
 .idea
