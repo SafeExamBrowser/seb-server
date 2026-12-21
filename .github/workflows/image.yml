@@ -1,0 +1,31 @@
+# Builds one image on every push to development or a release line (dev-x.y) and pushes it,
+# privately, to ghcr under the branch name: ghcr.io/safeexambrowser/<this repo>:development,
+# …:dev-3.0. The steps are the shared build of the pipeline repo (seb-server-pipeline), the same
+# for seb-server-gui, seb-server and seb-screen-proctoring-server: it runs `docker build .` with
+# the Dockerfile at the root, which builds the jar itself. This is the only place images get
+# built: the nightly and the release buttons of the pipeline repo only add names to an image
+# built here, they never rebuild.
+# Keep this file byte-identical on development and every dev-x.y.
+name: Image
+
+on:
+  push:
+    branches: [development, "dev-[0-9]*"]
+
+# Builds of one branch never overtake each other. A newer push replaces a pending one, so the
+# name always ends up on the newest build.
+concurrency:
+  group: image-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+# Job names must not be checks or allowed-source: those are required PR checks.
+jobs:
+  image:
+    uses: SafeExamBrowser/seb-server-pipeline/.github/workflows/build.yml@main
+    # The shared build can't get more than what's granted here.
+    permissions:
+      contents: read
+      packages: write # push to ghcr, delete old untagged versions
